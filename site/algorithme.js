@@ -6,9 +6,8 @@
 //   etape2_aspects       les deux aspects, lus dans le dictionnaire
 //   etape3_constitutif   hypothèse : l'adjectif est constitutif, il donne l'enchaînement
 //   etape4_convient      le nom convient-il ? OUI / NON / ON NE SAIT PAS (pyramides)
-//   etape5_remplir       « quelqu'un » devient « un homme »
-//   etape6_verbe         FAIRE devient le verbe propre du nom, ou reste
-//   etape7_resultat      l'aspect fils et son enchaînement
+//   etape5_remplir       on remplace X par « un homme »
+//   etape6_enchainement  l'aspect fils et l'enchaînement résultant
 //   calculer             enchaîne les étapes et dit où le calcul s'arrête
 
 // Du nom + adjectif à l'aspect « fils ». Fonctionne dans le navigateur et avec Node.
@@ -274,23 +273,9 @@ function etape5_remplir(nom, cellule, F) {
   return { cellule, par: nom ? article(nom, F) + ' ' + nom : 'un' };
 }
 
-// Étape 6 : FAIRE devient le verbe que le nom fournit (conséquent de son aspect), sinon reste
-function etape6_verbe(nom, adj, cellule, index) {
-  if (!/(^| )X FAIRE Y( |$)/.test(adj.aspect.replace(/NEG /g, ''))) return { change: false, texte: 'pas de FAIRE à préciser' };
-  if (!nom) return { change: false, texte: 'pas de nom : FAIRE reste' };
-  const n = lireEntree(index, nom);
-  if (n.absent) return { change: false, texte: `${nom.toUpperCase()} n’a pas d’aspect dans le dictionnaire, donc pas de verbe propre : FAIRE reste` };
-  const cNom = n.cellules[0];
-  const B = propositions(n.aspect)[1] || '';
-  const m = B.match(/^([XYZW]) (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?(.*)$/);
-  if (m && cellule === 'X' && m[1] === cNom) { const v = m[2].replace(/ Y$/, ''); return { change: true, verbe_propre: v + ' Y', verbe: v, texte: `${nom.toUpperCase()} a un verbe propre : FAIRE devient ${v}` }; }
-  if (m && cellule === 'Y' && new RegExp(' ' + cNom + '$').test(m[2])) { const v = m[2].replace(/ [XYZW]$/, ''); return { change: true, verbe_usage: v, verbe: v, texte: `${nom.toUpperCase()} fournit un verbe : FAIRE devient ${v}` }; }
-  return { change: false, texte: `${nom.toUpperCase()} n’a pas de verbe propre : FAIRE reste` };
-}
-
-// Étape 7 : le résultat — l'aspect fils (fonction fils d'origine) et son enchaînement
-function etape7_resultat(nom, adj, cellule, verbe, F) {
-  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage }, cellule);
+// Étape 6 : l'enchaînement résultant — l'aspect fils (fonction fils d'origine, FAIRE reste) et sa phrase
+function etape6_enchainement(nom, adj, cellule, F) {
+  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, cellule);
   return { aspect, enchainement: enchainement(aspect, nom, F, cellule) };
 }
 
@@ -387,13 +372,12 @@ function calculer(nom, adj, index, F, reglages, decisions) {
     r.decide = r.e4.reponse !== 'OUI' && !!(decisions && decisions[cellule]);
     if (r.e4.reponse !== 'OUI' && !r.decide) { r.arret = 4; return r; }
     r.e5 = etape5_remplir(nom, cellule, F);
-    r.e6 = etape6_verbe(nom, e2.adj, cellule, index);
-    r.e7 = etape7_resultat(nom, e2.adj, cellule, r.e6, F);
+    r.e6 = etape6_enchainement(nom, e2.adj, cellule, F);
     return r;
   });
   return { arret: null, e1, e2, e3, resultats };
 }
 
 if (typeof module !== 'undefined') module.exports = { calculer, etape1_phrase, etape2_aspects, etape3_constitutif, etape4_convient,
-  etape5_remplir, etape6_verbe, etape7_resultat, enchainement, pyramide, comparer, termesDe, heritage };
+  etape5_remplir, etape6_enchainement, enchainement, pyramide, comparer, termesDe, heritage };
 if (typeof window !== 'undefined') window.ALGO = { calculer };

@@ -256,12 +256,11 @@
       out.push(bloc(4, esc(titre4(r)) + ' <span class="algo-reponse-titre algo-reponse--' + (e4.reponse === 'OUI' ? 'oui' : e4.reponse === 'NON' ? 'non' : 'nsp') + '">' + esc(e4.reponse) + '</span>',
         etape4HTML(r, x, L), x.arret ? 'algo-stop' : ''));
       if (!x.e5) continue;
-      out.push(bloc(5, `On remplit ${esc(L)}`, `<p>« <span class="cell cell--libre cell-1">quelqu’un</span> » devient « <span class="cell cell--nom cell-1">${esc(x.e5.par)}</span> ».`
-        + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '') + `</p><p>${formule(L, [], [], [L])} est rempli ; les autres cellules restent ouvertes.</p>`));
-      out.push(bloc(6, 'Le nom précise-t-il FAIRE ?', esc(x.e6.texte) + '.'));
-      const e7 = x.e7;
-      out.push(bloc(7, 'Le résultat', `<p class="algo-resultat">${formule(e7.aspect, [], [NOM || 'UN'])}</p>`
-        + (e7.enchainement.ok ? grand(cadres(e7.enchainement.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(e7.enchainement.manque.join(' ; '))}.</p>`)));
+      out.push(bloc(5, `On remplace ${esc(L)} par ${esc(x.e5.par)}`, `<p>« <span class="cell cell--libre cell-1">quelqu’un</span>${lettre(L)} » devient « <span class="cell cell--nom cell-1">${esc(x.e5.par)}</span>${lettre(L)} ».`
+        + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '') + `</p>`));
+      const e6 = x.e6;
+      out.push(bloc(6, 'L’enchaînement résultant', `<p class="algo-resultat">${formule(e6.aspect, [], [NOM || 'UN'])}</p>`
+        + (e6.enchainement.ok ? grand(cadres(e6.enchainement.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(e6.enchainement.manque.join(' ; '))}.</p>`)));
     }
     return out.join('');
   }
