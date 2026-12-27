@@ -174,7 +174,9 @@ function heriter(noeud, e, chemin, index, prim, max) {
   n.args = [...new Set(Object.values(table).filter(v => variables(n.aspect).includes(v)))];
   developper(n, pa, [...chemin, parent], index, prim, max);
   heriter(n, pe, [...chemin, parent], index, prim, max);
+  marquer(n);
 }
+function marquer(n) { n.parHeritage = true; (n.enfants || []).forEach(marquer); }
 
 // Le chemin d'héritage d'une pyramide : [nœuds hérités, du plus proche au plus lointain]
 function heritage(p) {
@@ -194,14 +196,17 @@ function manquants(p) {
 const complete = p => p.etat !== 'à compléter' && manquants(p).length === 0;
 
 // Étape 4 : un terme commun, portant sur la cellule visée de l'adjectif et sur la cellule du nom
+// Un terme trop général (FAIRE…) ne compte pas, sauf s'il vient de l'héritage du nom
+// (être, chose) : « homme est un être, qui veut faire » donne le FAIRE de courageux.
 function comparer(pAdj, celluleAdj, pNom, celluleNom, generaux) {
   const trop = new Set(generaux || ['ÊTRE', 'FAIRE', 'POUVOIR', 'DEVOIR']);
-  const dAdj = termesDe(pAdj).filter(n => !trop.has(n.terme) && n.args.includes(celluleAdj));
-  const dNom = termesDe(pNom).filter(n => !trop.has(n.terme) && n.args.includes(celluleNom));
+  const dAdj = termesDe(pAdj).filter(n => n.args.includes(celluleAdj));
+  const dNom = termesDe(pNom).filter(n => n.args.includes(celluleNom));
   const communs = [];
   for (const a of dAdj) for (const b of dNom)
-    if (a.terme === b.terme && !communs.some(c => c.terme === a.terme))
-      communs.push({ terme: a.terme, etageAdj: a.etage, etageNom: b.etage, argsAdj: a.args, argsNom: b.args });
+    if (a.terme === b.terme && (!trop.has(a.terme) || b.parHeritage) && !communs.some(c => c.terme === a.terme))
+      communs.push({ terme: a.terme, etageAdj: a.etage, etageNom: b.etage, argsAdj: a.args, argsNom: b.args,
+                     parHeritage: !!b.parHeritage });
   if (communs.length) return { statut: 'terme commun', communs };
   const manque = [...new Set([...manquants(pAdj), ...manquants(pNom)])];
   if (manque.length) return { statut: 'à compléter', manque };

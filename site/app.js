@@ -186,7 +186,7 @@
         corps += `<p>Chemin : ${esc(r.nom)} → ` + e4.chemin.map(h => lienMot(h.terme, h.terme.replace(' (NOM)', '').toLowerCase())).join(' → ')
           + (B ? ` → ${formule(B, [L])}` : ' → <span class="algo-acompleter">à compléter</span>') + `</p>`;
       }
-      if (e4.reponse === 'OUI' && e4.communs) corps += `<p>Terme commun : ` + e4.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif.toUpperCase())}, étage ${m.etageNom} dans celle de ${esc(NOM)})`).join(' ; ') + '.</p>';
+      if (e4.reponse === 'OUI' && e4.communs) corps += `<p>Terme commun : ` + e4.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif.toUpperCase())}, étage ${m.etageNom} dans celle de ${esc(NOM)}${m.parHeritage ? ', par l’héritage' : ''})`).join(' ; ') + '.</p>';
       else if (e4.reponse === 'OUI') corps += `<p>${esc(e4.raison)}.</p>`;
       else {
         corps += `<p>${esc(e4.raison.charAt(0).toUpperCase() + e4.raison.slice(1))}.</p>`;
@@ -217,12 +217,6 @@
     $('alerte-aspect').hidden = !(att && lu && att !== lu);
     $('alerte-aspect').innerHTML = `L’aspect de ${esc(r.adjectif.toUpperCase())} dans le dictionnaire (${esc(lu || '')}) n’est pas celui de la consigne (${esc(att || '')}) : c’est celui du dictionnaire qui est utilisé.`;
     $('etapes').innerHTML = etapesHTML(r);
-    const note = D.store.notes[cle(r)] || {};
-    document.querySelectorAll('input[name=avis]').forEach(x => { x.checked = x.value === note.avis; });
-    $('commentaire').value = note.commentaire || '';
-    $('avis-msg').textContent = note.quand ? `Enregistré le ${note.quand}` : '';
-    $('avis-alerte').hidden = !aspectChange(r);
-    $('avis-alerte').textContent = 'À revoir : l’aspect a changé depuis cet avis.';
     if (location.hash.slice(1) !== encodeURIComponent(cle(r))) history.replaceState(null, '', location.search + '#' + encodeURIComponent(cle(r)));
   }
 
@@ -272,17 +266,6 @@
   $('sync').onclick = () => synchroniser();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(); });
   window.addEventListener('focus', () => synchroniser());
-
-  $('avis').addEventListener('submit', async e => {
-    e.preventDefault();
-    const r = liste[courant], v = (document.querySelector('input[name=avis]:checked') || {}).value || '';
-    try {
-      const n = await api('/api/note', { cle: cle(r), avis: v, commentaire: $('commentaire').value, aspects: aspectsDe(r) });
-      D.store.notes[cle(r)] = n;
-      $('avis-msg').textContent = `Enregistré le ${n.quand}`;
-      $('avis-alerte').hidden = true;
-    } catch (err) { $('avis-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut le mot de passe (en bas de la page).' : err.message; }
-  });
 
   $('ajout').addEventListener('submit', async e => {
     e.preventDefault();
