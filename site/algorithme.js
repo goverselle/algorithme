@@ -168,7 +168,10 @@ function heriter(noeud, e, chemin, index, prim, max) {
   const cellParent = (pa.cellules || []).filter(c => c !== 'BLOC');
   const table = {};
   if (cellParent[0] && cellEnfant[0]) table[cellParent[0]] = cellEnfant[0];
-  for (const v of variables(pa.aspect)) if (!table[v]) table[v] = v + indice(n.etage);
+  // nouvelles lettres : W, puis Z, si elles sont libres dans l'aspect du nom ; sinon Y₁…
+  const pris = new Set([...variables(((e.signification.interne || [])[0] || {}).aspect || ''), ...Object.values(table)]);
+  const libres = ['W', 'Z'].filter(l => !pris.has(l));
+  for (const v of variables(pa.aspect)) if (!table[v]) table[v] = libres.length ? libres.shift() : v + indice(n.etage);
   n.entree = parent; n.etat = 'ok';
   n.aspect = renommer(pa.aspect, table);
   n.args = [...new Set(Object.values(table).filter(v => variables(n.aspect).includes(v)))];
@@ -259,10 +262,11 @@ function etape4_convient(nom, adj, cellule, index, reglages) {
   const R = { primitives: (reglages && reglages.primitives) || [] };
   const pAdj = pyramide(adj.mot.toUpperCase(), index, R), pNom = pyramide(nom.toUpperCase(), index, R);
   const c = comparer(pAdj, cellule, pNom, n.cellules[0], (reglages && reglages.generaux) || GENERAUX);
-  const chemin = heritage(pNom).map(h => ({ terme: h.terme, aspect: h.aspect || null, etat: h.etat }));
-  if (c.statut === 'terme commun') return { reponse: 'OUI', communs: c.communs, nom: n, chemin };
-  if (c.statut === 'pas de terme commun') return { reponse: 'NON', raison: 'aucun terme commun, et les deux pyramides sont complètes', nom: n, chemin };
-  return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n, chemin };
+  const chemin = heritage(pNom).map(h => ({ terme: h.terme, aspect: h.aspect || null, etat: h.etat, cellule: n.cellules[0] }));
+  const P = { pAdj, pNom };
+  if (c.statut === 'terme commun') return { reponse: 'OUI', communs: c.communs, nom: n, chemin, ...P };
+  if (c.statut === 'pas de terme commun') return { reponse: 'NON', raison: 'aucun terme commun, et les deux pyramides sont complètes', nom: n, chemin, ...P };
+  return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n, chemin, ...P };
 }
 
 // Étape 5 : remplir la cellule : « quelqu’un » devient « un homme »

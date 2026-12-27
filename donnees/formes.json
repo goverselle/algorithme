@@ -64,6 +64,10 @@
   "SUPPORTER": {
    "forme": "supporte {O}",
    "reprise": "{le} supporte"
+  },
+  "VOULOIR FAIRE": {
+   "forme": "veut faire {O}",
+   "reprise": "veut {le} faire"
   }
  },
  "genres": {

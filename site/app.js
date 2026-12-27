@@ -164,6 +164,77 @@
     .replace(/⟦p:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--nom cell-1" data-tip="cellule remplie">${w}</span>${lettre(L)}`);
   const grand = t => `<p class="algo-comprehension">${t}</p>`;
 
+
+  // ------------------------------------------------------------ étape 4 : affichage
+  const genreNom = nom => ((D.formes.genres || {})[(nom || '').toLowerCase()]) || 'm';
+  const fem = adj => ((D.formes.feminins || {})[adj]) || (/e$/.test(adj) ? adj : /eux$/.test(adj) ? adj.replace(/x$/, 'se') : /f$/.test(adj) ? adj.replace(/f$/, 've') : /(el|en|on)$/.test(adj) ? adj + adj.slice(-1) + 'e' : /er$/.test(adj) ? adj.replace(/er$/, 'ère') : adj + 'e');
+  const un = nom => (genreNom(nom) === 'f' ? 'une' : 'un');
+  function titre4(r) {
+    if (!r.nom) return `« Un ${r.adjectif} » : la cellule est remplie par l’article`;
+    const f = genreNom(r.nom) === 'f';
+    return `${f ? 'Une' : 'Un'} ${r.nom} peut-${f ? 'elle' : 'il'} être ${f ? fem(r.adjectif) : r.adjectif} ?`;
+  }
+  // « quelqu'un qui fait » / « elle ne veut rien faire » : construit à partir d'une proposition de l'aspect
+  function quiFait(prop, cellule, pronom) {
+    let t = (prop || '').trim(), neg = false;
+    for (let i = 0; i < 3; i++) { if (/^NEG /.test(t)) { neg = !neg; t = t.slice(4); } }
+    const m = t.match(/^(\S+) (?:NEG )?(.*)$/); if (!m || m[1] !== cellule) return null;
+    if (/ NEG /.test(' ' + t.split(' ').slice(1, 2).join(' ') + ' ')) neg = !neg;
+    const reste = m[2];
+    const cles = Object.keys(D.formes.verbes || {}).filter(k => reste === k || reste.startsWith(k + ' ')).sort((a, b) => b.length - a.length);
+    if (!cles.length) return null;
+    const forme = D.formes.verbes[cles[0]].forme.replace(/ ?\{O\}/, '').trim();
+    if (!neg) return 'quelqu’un qui ' + forme;
+    const mots = forme.split(' ');
+    return `${pronom} ${/^[aeiouyhéèê]/i.test(mots[0]) ? 'n’' : 'ne '}${mots[0]} rien${mots.length > 1 ? ' ' + mots.slice(1).join(' ') : ''}`;
+  }
+  const propsDe = asp => { const m = (asp || '').match(/^(.*?) (DC|PT) (.*)$/); return m ? [m[1], m[3]] : [asp]; };
+  // Mettre le terme commun en évidence dans une formule (même couleur des deux côtés)
+  function surligner(html, terme) {
+    if (!terme) return html;
+    const re = new RegExp('(^|[\\s(>])(' + terme.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '(?:\\s|<[^>]+>)+') + ')(?=[\\s)<]|$)', 'g');
+    return html.split(/(<[^>]+>)/).length ? html.replace(re, '$1<span class="algo-commun">$2</span>') : html;
+  }
+
+  function etape4HTML(r, x, L) {
+    const e4 = x.e4, C = r.calcul, adj = r.adjectif, out = [];
+    const terme = e4.communs && e4.communs[0] ? e4.communs[0].terme : null;
+    const demande = (() => {               // la proposition de l'adjectif qui porte le terme commun, sinon son conséquent
+      const ps = propsDe(C.e2.adj.aspect);
+      const p = (terme && ps.find(q => new RegExp('\\b' + terme + '\\b').test(q))) || ps[ps.length - 1];
+      return quiFait(p, L, 'il');
+    })();
+    if (e4.reponse === 'ON NE SAIT PAS') {
+      const m = [...new Set(e4.manque || [])];
+      out.push(`<p>Il manque : ${m.map(t => `${lienMot(t)} <a class="algo-ajouter" href="https://goverselle.github.io/dictionnaryTBS/#${encodeURIComponent(t)}" target="_blank" rel="noopener">ajouter</a>`).join(', ')}.</p>`);
+    } else if (r.nom) {
+      out.push(`<p>Ce que ${lienMot(adj)} demande${demande ? ' : ' + esc(demande) : ''}.</p><p>${surligner(formule(C.e2.adj.aspect, [L]), terme)}</p>`);
+      const ch = e4.chemin || [], fin = ch[ch.length - 1];
+      const pron = genreNom(r.nom) === 'f' ? 'elle' : 'il';
+      if (fin && fin.aspect) {
+        const parent = fin.terme.replace(' (NOM)', '').toLowerCase();
+        const p = propsDe(fin.aspect); const ce = quiFait(p[p.length - 1], fin.cellule || L, pron);
+        out.push(`<p>Ce qu’est ${un(r.nom)} ${lienMot(r.nom)} : ${parent === 'chose' ? 'une' : 'un'} ${lienMot(fin.terme, parent)}${ce ? ', donc ' + esc(ce) : ''}.</p>`
+          + `<p>Chemin : ${lienMot(r.nom)} → ` + ch.map(h => lienMot(h.terme, h.terme.replace(' (NOM)', '').toLowerCase())).join(' → ') + ` → ${surligner(formule(fin.aspect, [L]), terme)}</p>`);
+      } else if (e4.nom && e4.nom.aspect) {
+        out.push(`<p>Ce qu’est ${un(r.nom)} ${lienMot(r.nom)} :</p><p>${surligner(formule(e4.nom.aspect, [], [], e4.nom.cellules), terme)}</p>`);
+      }
+      out.push(e4.reponse === 'OUI'
+        ? `<p>Ils se rencontrent sur <span class="algo-commun">${esc(terme)}</span>. Donc ${esc(L)} = ${lienMot(r.nom)}.</p>`
+        : `<p>Ils ne se rencontrent pas. ${formule(L, [L])} reste ouvert.</p>`);
+    } else out.push(`<p>Pas de nom : l’article remplit la cellule.</p>`);
+    if (e4.reponse !== 'OUI') out.push(x.decide
+      ? `<p class="algo-decide">Décidé par Lily : il convient. <button class="filter-btn" data-annuler="${esc(L)}">annuler</button></p>`
+      : `<button class="btn-pill btn-pill--mint" data-decider="${esc(L)}">Je décide : il convient</button> <span class="algo-msg" id="decider-msg"></span>`);
+    if (e4.pAdj) out.push(`<details class="algo-details"><summary>Détails : les étages des deux pyramides</summary>${arbre(e4.pAdj, terme)}${e4.pNom ? arbre(e4.pNom, terme) : ''}</details>`);
+    return out.join('');
+  }
+  function arbre(n, terme) {
+    const etat = n.etat && n.etat !== 'ok' ? ` <span class="algo-msg">[${esc(n.etat)}]</span>` : '';
+    const nom = n.terme === terme ? `<span class="algo-commun">${lienMot(n.terme)}</span>` : lienMot(n.terme, n.terme);
+    return `<ul class="algo-arbre"><li>${n.etage}. ${n.herite ? '<span class="algo-msg">est un</span> ' : ''}${nom}${n.args && n.args.length ? ' (' + esc(n.args.join(', ')) + ')' : ''}${n.aspect && n.etage ? ' ' + formule(n.aspect) : ''}${etat}${(n.enfants || []).map(c => arbre(c, terme)).join('')}</li></ul>`;
+  }
+
   function etapesHTML(r) {
     const C = r.calcul, out = [], NOM = r.nom ? r.nom.toUpperCase() : '';
     out.push(bloc(1, 'La phrase', grand(esc(C.e1.phrase))));
@@ -181,22 +252,8 @@
       + `<div class="algo-autre"><b>Autre lecture</b> — <span class="algo-msg">à étudier</span></div>`));
     for (const x of C.resultats) {
       const L = x.cellule, e4 = x.e4;
-      let corps = `<div class="algo-reponse algo-reponse--${e4.reponse === 'OUI' ? 'oui' : e4.reponse === 'NON' ? 'non' : 'nsp'}">${esc(e4.reponse)}</div>`;
-      if (e4.chemin && e4.chemin.length) {
-        const fin = e4.chemin[e4.chemin.length - 1];
-        corps += `<p>Chemin : ${esc(r.nom)} → ` + e4.chemin.map(h => lienMot(h.terme, h.terme.replace(' (NOM)', '').toLowerCase())).join(' → ')
-          + (fin.aspect ? ` → ${formule(fin.aspect, [L])}` : ' → <span class="algo-acompleter">à compléter</span>') + `</p>`;
-      }
-      if (e4.reponse === 'OUI' && e4.communs) corps += `<p>Terme commun : ` + e4.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif.toUpperCase())}, étage ${m.etageNom} dans celle de ${esc(NOM)}${m.parHeritage ? ', par l’héritage' : ''})`).join(' ; ') + '.</p>';
-      else if (e4.reponse === 'OUI') corps += `<p>${esc(e4.raison)}.</p>`;
-      else {
-        corps += `<p>${esc(e4.raison.charAt(0).toUpperCase() + e4.raison.slice(1))}.</p>`;
-        if (e4.manque && e4.manque.length) corps += `<p>Entrées qui manquent (sans aspect) : ${[...new Set(e4.manque)].map(m => lienMot(m)).join(', ')}.</p>`;
-        corps += `<p class="algo-generaux">Termes trop généraux, non comptés : ${esc(((D.depart.reglages || {}).generaux || []).join(', '))}.</p>`;
-        corps += x.decide ? `<p class="algo-decide">Décidé par Lily : il convient. <button class="filter-btn" data-annuler="${esc(L)}">annuler</button></p>`
-          : `<p>${formule(L, [L])} reste ouvert, le calcul s’arrête ici.</p><button class="btn-pill btn-pill--mint" data-decider="${esc(L)}">Je décide : il convient</button> <span class="algo-msg" id="decider-msg"></span>`;
-      }
-      out.push(bloc(4, `« ${esc(r.nom || 'un')} » convient-il pour ${esc(L)} ?`, corps, x.arret ? 'algo-stop' : ''));
+      out.push(bloc(4, esc(titre4(r)) + ' <span class="algo-reponse-titre algo-reponse--' + (e4.reponse === 'OUI' ? 'oui' : e4.reponse === 'NON' ? 'non' : 'nsp') + '">' + esc(e4.reponse) + '</span>',
+        etape4HTML(r, x, L), x.arret ? 'algo-stop' : ''));
       if (!x.e5) continue;
       out.push(bloc(5, `On remplit ${esc(L)}`, `<p>« <span class="cell cell--libre cell-1">quelqu’un</span> » devient « <span class="cell cell--nom cell-1">${esc(x.e5.par)}</span> ».`
         + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '') + `</p><p>${formule(L, [], [], [L])} est rempli ; les autres cellules restent ouvertes.</p>`));

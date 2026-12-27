@@ -86,3 +86,15 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-comprehension .cell { font-weight: 400; }
 
 .algo-herite { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px dashed var(--fg-faint); }
+
+.algo-commun { background: #ffe58a; color: #111; padding: 0 0.2em; border-radius: 3px; font-weight: 700; }
+.algo-commun a, .algo-commun .algo-mot { color: #111; }
+.algo-reponse-titre { margin-left: 0.4rem; font-weight: 900; letter-spacing: 0.1em; }
+.algo-reponse-titre.algo-reponse--oui { color: #9ef09e; }
+.algo-reponse-titre.algo-reponse--non { color: #ffb3b3; }
+.algo-reponse-titre.algo-reponse--nsp { color: #ffe08a; }
+.algo-ajouter { font-size: 0.65rem; margin-left: 0.2rem; color: var(--fg-dim); }
+.algo-details { margin-top: 0.8rem; font-size: 0.72rem; }
+.algo-details summary { cursor: pointer; color: var(--fg-dim); }
+.algo-arbre { list-style: none; margin: 0.2rem 0 0 0.9rem; padding: 0; }
+.algo-arbre .formula { display: inline; font-size: 0.7rem; }
