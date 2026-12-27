@@ -31,6 +31,9 @@ DONNEES = os.path.join(RACINE, "donnees")
 DICO_URL = os.environ.get(
     "ALGO_DICO_URL",
     "https://raw.githubusercontent.com/goverselle/dictionnaryTBS/main/data/dictionnaire.json")
+DICO_API = os.environ.get(
+    "ALGO_DICO_API",
+    "https://api.github.com/repos/goverselle/dictionnaryTBS/contents/data/dictionnaire.json")
 STORE = os.environ.get("ALGO_STORE", os.path.join(os.path.dirname(RACINE), "algorithme_store.json"))
 CACHE = os.environ.get("ALGO_CACHE", os.path.join(os.path.dirname(RACINE), "algorithme_dico_cache.json"))
 
@@ -66,13 +69,18 @@ def _store():
 
 def dictionnaire():
     """Le dictionnaire, relu sur GitHub à chaque ouverture de la page.
-    Le paramètre t contourne le cache de GitHub (5 min) : on a toujours la
-    dernière version poussée. Hors ligne, on garde la dernière copie lue."""
+    L'API de GitHub donne la dernière version poussée ; raw.githubusercontent
+    (jusqu'à 5 min de retard) ne sert qu'en secours. Hors ligne, on garde la dernière copie lue."""
     with _verrou:
         try:
-            url = f"{DICO_URL}?t={int(time.time())}"
-            with urllib.request.urlopen(url, timeout=20) as r:
-                entrees = json.loads(r.read().decode("utf-8"))
+            req = urllib.request.Request(DICO_API, headers={"Accept": "application/vnd.github.raw",
+                                                            "User-Agent": "algorithme-tbs"})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    entrees = json.loads(r.read().decode("utf-8"))
+            except Exception:              # API indisponible (quota) : la copie raw
+                with urllib.request.urlopen(f"{DICO_URL}?t={int(time.time())}", timeout=20) as r:
+                    entrees = json.loads(r.read().decode("utf-8"))
             cache = {"lu": time.time(), "entrees": entrees, "erreur": None}
             _ecrire(CACHE, cache)
             return cache

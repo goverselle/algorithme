@@ -6,8 +6,12 @@
   const DICO_PAGE = 'https://goverselle.github.io/dictionnaryTBS/';
   const params = new URLSearchParams(location.search);
   // ?dico=… ne sert qu'aux tests (une copie locale du JSON) ; chemin relatif seulement
-  const DICO_URL = (params.get('dico') && params.get('dico').startsWith('/')) ? params.get('dico')
-    : 'https://raw.githubusercontent.com/goverselle/dictionnaryTBS/main/data/dictionnaire.json';
+  // L'API de GitHub donne toujours la dernière version (revalidée par ETag, sans coût) ;
+  // raw.githubusercontent peut avoir 5 min de retard : il ne sert qu'en secours.
+  const TEST = params.get('dico') && params.get('dico').startsWith('/') ? params.get('dico') : null;
+  const SOURCES = TEST ? [{ url: TEST }] : [
+    { url: 'https://api.github.com/repos/goverselle/dictionnaryTBS/contents/data/dictionnaire.json', headers: { Accept: 'application/vnd.github.raw' }, cache: 'no-cache' },
+    { url: 'https://raw.githubusercontent.com/goverselle/dictionnaryTBS/main/data/dictionnaire.json', busting: true, cache: 'no-store' }];
 
   let D = { depart: {}, formes: {}, store: { syntagmes: {}, notes: {} }, connectee: false };
   let dico = [], signature = '', luA = null, index = {}, liste = [], courant = -1;
@@ -64,9 +68,17 @@
     enCours = (async () => {
       let change = false, erreur = null;
       try {
-        const r = await fetch(DICO_URL + (DICO_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        change = appliquer(await r.text(), new Date());
+        let texte = null, derniere = null;
+        for (const src of SOURCES) {
+          try {
+            const url = src.busting || TEST ? src.url + (src.url.includes('?') ? '&' : '?') + 't=' + Date.now() : src.url;
+            const r = await fetch(url, { cache: src.cache || 'no-store', headers: src.headers || {} });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            texte = await r.text(); break;
+          } catch (e) { derniere = e; }
+        }
+        if (texte == null) throw derniere || new Error('aucune source');
+        change = appliquer(texte, new Date());
       } catch (e) {
         erreur = e.message;
         if (!dico.length) {                // première ouverture : la copie du serveur, puis celle du navigateur
