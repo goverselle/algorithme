@@ -158,8 +158,10 @@
   const bloc = (n, titre, corps, cls) => `<div class="aspect-group algo-etape-bloc ${cls || ''}"><div class="aspect-num">${n}. ${titre}</div><div class="aspect algo-etape-corps">${corps}</div></div>`;
 
   // Phrases : ⟦o|…⟧ ouvert (pointillés), ⟦p|…⟧ rempli (plein)
-  const cadres = t => esc(t).replace(/⟦o\|([^⟧]*)⟧/g, '<span class="cell cell--libre cell-1" data-tip="cellule ouverte">$1</span>')
-    .replace(/⟦p\|([^⟧]*)⟧/g, '<span class="cell cell--nom cell-1" data-tip="cellule remplie">$1</span>');
+  const lettre = L => L ? ` <span class="${/^[XZ]/.test(L) ? 'var-xz' : 'var-yw'}">${esc(L)}</span>` : '';
+  const cadres = t => esc(t)
+    .replace(/⟦o:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--libre cell-1" data-tip="cellule ouverte">${w}</span>${lettre(L)}`)
+    .replace(/⟦p:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--nom cell-1" data-tip="cellule remplie">${w}</span>${lettre(L)}`);
   const grand = t => `<p class="algo-comprehension">${t}</p>`;
 
   function etapesHTML(r) {

@@ -287,12 +287,12 @@ function etape6_verbe(nom, adj, cellule, index) {
 // Étape 7 : le résultat — l'aspect fils (fonction fils d'origine) et son enchaînement
 function etape7_resultat(nom, adj, cellule, verbe, F) {
   const aspect = fils({ aspect: adj.aspect }, nom || 'UN', { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage }, cellule);
-  return { aspect, enchainement: enchainement(aspect, nom, F) };
+  return { aspect, enchainement: enchainement(aspect, nom, F, cellule) };
 }
 
 // ---------------------------------------------------------------- phrases (table de conjugaison)
-// Les mots de l'aspect, sans synonymes. Un argument ouvert est marqué ⟦o|…⟧,
-// un argument rempli ⟦p|…⟧ : l'interface les encadre (pointillés / plein).
+// Les mots de l'aspect, sans synonymes. Un argument ouvert est marqué ⟦o:X|…⟧,
+// un argument rempli ⟦p:X|…⟧ (X = sa lettre) : l'interface les encadre (pointillés / plein).
 
 const genreDe = (nom, F) => (nom && (F.genres || {})[nom.toLowerCase()]) || 'm';
 const article = (nom, F) => (genreDe(nom, F) === 'f' ? 'une' : 'un');
@@ -306,18 +306,19 @@ function groupeNominal(nom, adj, F) {
   return article(nom, F) + ' ' + ((F.avant || []).includes(a) ? acc + ' ' + n : n + ' ' + acc);
 }
 
-function enchainement(aspect, nom, F) {
+function enchainement(aspect, nom, F, cellNom) {
   const NOM = nom ? nom.toUpperCase() : null, genre = genreDe(nom, F);
   const dejaVu = new Set(), manque = [];
   const ref = (tok, role) => {
     const premier = !dejaVu.has(tok); dejaVu.add(tok);
+    const tok0 = cellNom || '';
     if (NOM && tok === NOM) {
-      if (role === 'sujet') return { mots: premier ? `⟦p|${article(nom, F)} ${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
-      if (premier) { const n = nom.toLowerCase(); return { mots: `⟦p|${voyelle(n) ? 'l’' + n : (genre === 'f' ? 'la ' : 'le ') + n}⟧` }; }
+      if (role === 'sujet') return { mots: premier ? `⟦p:${tok0}|${article(nom, F)} ${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
+      if (premier) { const n = nom.toLowerCase(); return { mots: `⟦p:${tok0}|${voyelle(n) ? 'l’' + n : (genre === 'f' ? 'la ' : 'le ') + n}⟧` }; }
       return { clitique: true, genre };
     }
-    if (/^[XZ]/.test(tok)) return role === 'sujet' ? { mots: premier ? '⟦o|quelqu’un⟧' : 'il' } : (premier ? { mots: '⟦o|quelqu’un⟧' } : { clitique: true, genre: 'm' });
-    if (/^[YW]/.test(tok)) return role === 'sujet' ? { mots: premier ? '⟦o|quelque chose⟧' : 'il' } : (premier ? { mots: '⟦o|quelque chose⟧' } : { clitique: true, genre: 'm' });
+    if (/^[XZ]/.test(tok)) return role === 'sujet' ? { mots: premier ? `⟦o:${tok}|quelqu’un⟧` : 'il' } : (premier ? { mots: `⟦o:${tok}|quelqu’un⟧` } : { clitique: true, genre: 'm' });
+    if (/^[YW]/.test(tok)) return role === 'sujet' ? { mots: premier ? `⟦o:${tok}|quelque chose⟧` : 'il' } : (premier ? { mots: `⟦o:${tok}|quelque chose⟧` } : { clitique: true, genre: 'm' });
     return null;
   };
   const rendre = texte => {
@@ -338,7 +339,7 @@ function enchainement(aspect, nom, F) {
         if (!forme.reprise) { manque.push('reprise de « ' + cles[0] + ' »'); return null; }
         const cl = o.genre === 'f' ? 'la' : 'le';
         gv = forme.reprise.replace(/\{le\} ?(\S)/, (_, c) => (voyelle(c) ? 'l’' : cl + ' ') + c);
-      } else gv = forme.forme.replace('{O}', o.mots).replace(/\bde ⟦p\|le /, 'du ⟦p|').replace(/\bà ⟦p\|le /, 'au ⟦p|');
+      } else gv = forme.forme.replace('{O}', o.mots).replace(/\bde (⟦p:[^|]*\|)le /, 'du $1').replace(/\bà (⟦p:[^|]*\|)le /, 'au $1');
     }
     if (neg) {
       const c = gv.match(/^((?:(?:le|la|lui|en|se|y) )*(?:l’|s’)?)(\S+)(.*)$/);
@@ -349,8 +350,8 @@ function enchainement(aspect, nom, F) {
   const t = termes(aspect), a = rendre(t.A), b = rendre(t.B);
   if (!a || !b) return { ok: false, manque };
   const texte = `${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.`;
-  const majuscule = texte.replace(/^(⟦.\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());
-  return { ok: true, texte: majuscule, simple: majuscule.replace(/⟦.\|([^⟧]*)⟧/g, '$1') };
+  const majuscule = texte.replace(/^(⟦[^|]*\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());
+  return { ok: true, texte: majuscule, simple: majuscule.replace(/⟦[^|]*\|([^⟧]*)⟧/g, '$1') };
 }
 
 function feminin(a) {
