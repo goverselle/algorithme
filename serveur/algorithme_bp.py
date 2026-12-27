@@ -6,9 +6,8 @@ une petite API :
 
 - les mots viennent du dictionnaire en ligne (lecture seule), relu toutes les
   heures (et sur demande) ;
-- les propositions de Claude (donnees/propositions.json, donnees/predicats.json)
-  sont marquées « à valider » ;
-- ses ajouts, validations, notes et demandes sont dans un fichier hors du dépôt
+- la liste de départ et la table de conjugaison sont dans donnees/ ;
+- ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
 
 L'écriture est protégée par le mot de passe ALGO_PASSWORD (variable
@@ -59,29 +58,12 @@ def _ecrire(chemin, donnees):
 
 def _store():
     s = _lire(STORE, {})
-    for k in ("valides", "ajouts", "notes", "demandes", "paires", "predicats"):
+    for k in ("syntagmes", "notes"):
         s.setdefault(k, {})
     return s
 
 
 # ---------------------------------------------------------------- dictionnaire
-
-def _extraire(entrees):
-    """Noms et adjectifs du dictionnaire, aspects exacts (astérisques retirés)."""
-    noms, adjectifs = {}, {}
-    for e in entrees:
-        for i, a in enumerate(e.get("signification", {}).get("interne", [])):
-            cat = a.get("categorie")
-            if cat not in ("nom", "adjectif"):
-                continue
-            mot = e["headword"].lower()
-            fiche = {"mot": mot, "aspect": a["aspect"].replace("*", ""),
-                     "cellules": a.get("cellules") or [], "etat": "dictionnaire",
-                     "aspect_n": i + 1}
-            cible = noms if cat == "nom" else adjectifs
-            cible.setdefault(mot, fiche)       # un mot à plusieurs aspects : le premier
-    return {"noms": noms, "adjectifs": adjectifs}
-
 
 def dictionnaire(forcer=False):
     """Le dictionnaire, relu en ligne si le cache a plus d'une heure."""
@@ -92,20 +74,21 @@ def dictionnaire(forcer=False):
         try:
             with urllib.request.urlopen(DICO_URL, timeout=20) as r:
                 entrees = json.loads(r.read().decode("utf-8"))
-            cache = {"lu": time.time(), "entrees": len(entrees), **_extraire(entrees), "erreur": None}
+            cache = {"lu": time.time(), "entrees": entrees, "erreur": None}
             _ecrire(CACHE, cache)
         except Exception as ex:          # hors ligne : on garde la dernière copie
             if cache:
                 cache["erreur"] = str(ex)
                 return cache
-            return {"lu": 0, "entrees": 0, "noms": {}, "adjectifs": {}, "erreur": str(ex)}
+            return {"lu": 0, "entrees": [], "erreur": str(ex)}
         return cache
 
 
 # ---------------------------------------------------------------- droits
 
 def _connectee():
-    return bool(session.get("algo_ok"))
+    # en local (ALGO_LOCAL=1), pas de mot de passe
+    return bool(session.get("algo_ok")) or os.environ.get("ALGO_LOCAL") == "1"
 
 
 def _exige():
@@ -138,10 +121,8 @@ def deconnexion():
 def donnees():
     d = dictionnaire(forcer=request.args.get("sync") == "1")
     return jsonify({
-        "dictionnaire": {"noms": d["noms"], "adjectifs": d["adjectifs"], "lu": d["lu"],
-                         "entrees": d["entrees"], "erreur": d.get("erreur")},
-        "propositions": _lire(os.path.join(DONNEES, "propositions.json"), {}),
-        "predicats": _lire(os.path.join(DONNEES, "predicats.json"), {}),
+        "dictionnaire": d["entrees"], "lu": d["lu"], "erreur": d.get("erreur"),
+        "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),
         "formes": _lire(os.path.join(DONNEES, "formes.json"), {}),
         "store": _store(),
         "connectee": _connectee(),
@@ -165,38 +146,19 @@ def _modifier(fonction):
         return s
 
 
-@algorithme.post("/api/demande")
-def demande():
-    """Un mot cherché mais absent (public : ne fait que compter)."""
+@algorithme.post("/api/syntagme")
+def syntagme():
+    """Ajoute un syntagme (nom + adjectif) à la liste."""
+    if (r := _exige()):
+        return r
     b = request.get_json(silent=True) or {}
-    mot = str(b.get("mot", "")).strip().lower()[:60]
-    cat = b.get("categorie") if b.get("categorie") in ("nom", "adjectif") else "?"
-    if not mot:
-        return jsonify({"erreur": "mot vide"}), 400
+    nom = str(b.get("nom", "")).strip().lower()[:60]
+    adj = str(b.get("adjectif", "")).strip().lower()[:60]
+    if not adj:
+        return jsonify({"erreur": "adjectif requis"}), 400
 
     def f(s):
-        cle = f"{cat}:{mot}"
-        d = s["demandes"].setdefault(cle, {"mot": mot, "categorie": cat, "fois": 0})
-        d["fois"] += 1
-        d["dernier"] = time.strftime("%Y-%m-%d %H:%M")
-    _modifier(f)
-    return jsonify({"ok": True})
-
-
-@algorithme.post("/api/paire")
-def paire():
-    """Une paire étudiée (public : garde la trace des combinaisons essayées)."""
-    b = request.get_json(silent=True) or {}
-    nom, adj = str(b.get("nom", ""))[:60], str(b.get("adjectif", ""))[:60]
-    if not nom or not adj:
-        return jsonify({"erreur": "paire incomplète"}), 400
-
-    def f(s):
-        p = s["paires"].setdefault(f"{nom}+{adj}", {"nom": nom, "adjectif": adj, "vue": 0})
-        p["vue"] += 1
-        p["statut"] = str(b.get("statut", ""))[:30]
-        p["fils"] = [str(x)[:300] for x in (b.get("fils") or [])][:4]
-        p["dernier"] = time.strftime("%Y-%m-%d %H:%M")
+        s["syntagmes"][f"{nom}+{adj}"] = {"nom": nom, "adjectif": adj, "quand": time.strftime("%Y-%m-%d %H:%M")}
     _modifier(f)
     return jsonify({"ok": True})
 
@@ -214,51 +176,6 @@ def note():
         s["notes"][cle] = {"avis": b.get("avis"), "commentaire": str(b.get("commentaire", ""))[:2000],
                            "quand": time.strftime("%Y-%m-%d %H:%M")}
     return jsonify(_modifier(f)["notes"][cle])
-
-
-CHAMPS = ("aspect", "cellules", "chaine", "verbe_propre", "verbe_usage", "genre", "feminin")
-
-
-@algorithme.post("/api/mot")
-def mot():
-    """Ajout d'un mot absent du dictionnaire, ou validation / correction des
-    informations proposées (cellule, chaîne, verbe propre…). L'aspect d'un mot
-    du dictionnaire n'est jamais modifié ici."""
-    if (r := _exige()):
-        return r
-    b = request.get_json(silent=True) or {}
-    cat = b.get("categorie")
-    m = str(b.get("mot", "")).strip().lower()[:60]
-    if cat not in ("nom", "adjectif") or not m:
-        return jsonify({"erreur": "catégorie (nom/adjectif) et mot requis"}), 400
-    fiche = {k: b[k] for k in CHAMPS if k in b}
-    d = dictionnaire()
-    du_dico = m in d["noms" if cat == "nom" else "adjectifs"]
-    if du_dico:
-        fiche.pop("aspect", None)          # l'aspect du dictionnaire est prioritaire
-    cle = f"{cat}:{m}"
-
-    def f(s):
-        cible = s["valides"] if du_dico else s["ajouts"]
-        ancien = cible.get(cle, {})
-        cible[cle] = {**ancien, **fiche, "mot": m, "categorie": cat,
-                      "quand": time.strftime("%Y-%m-%d %H:%M")}
-        s["demandes"].pop(cle, None)
-    s = _modifier(f)
-    return jsonify((s["valides"] if du_dico else s["ajouts"])[cle])
-
-
-@algorithme.post("/api/predicats")
-def predicats():
-    """Validation ou correction de la pyramide et des demandes."""
-    if (r := _exige()):
-        return r
-    b = request.get_json(silent=True) or {}
-
-    def f(s):
-        s["predicats"] = {k: b[k] for k in ("pyramide", "demandes", "valide") if k in b}
-        s["predicats"]["quand"] = time.strftime("%Y-%m-%d %H:%M")
-    return jsonify(_modifier(f)["predicats"])
 
 
 # ---------------------------------------------------------------- pages

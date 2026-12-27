@@ -1,44 +1,98 @@
 {
- "_etat": "table de conjugaison (présent, 3e personne) ; une forme absente → aspect seul",
+ "_etat": "table de conjugaison (présent, 3e personne). {O} = l'objet ; « reprise » = l'objet déjà nommé ({le} → le, la, l'). Une forme absente → pas de phrase.",
  "verbes": {
-  "AVOIR PEUR DE": "a peur de",
-  "FAIRE": "fait",
-  "COMBATTRE": "combat",
-  "LIRE": "lit",
-  "AIMER": "aime",
-  "SAVOIR": "sait",
-  "VOULOIR SAVOIR": "veut savoir",
-  "VIVRE": "vit",
-  "MANGER": "mange",
-  "GOÛTER": "goûte",
-  "UTILISER": "utilise",
-  "DIRE": "dit",
-  "PAYER": "paye",
-  "MONTRER": "montre",
-  "DÉPENSER": "dépense",
-  "VOIR": "voit",
-  "REGARDER": "regarde",
-  "PENSER À": "pense à",
-  "S'INQUIÉTER DE": "s'inquiète de",
-  "COMPRENDRE": "comprend",
-  "APPUYER SUR": "appuie sur",
-  "ÉCRIRE DANS": "écrit dans",
-  "JOUER AVEC": "joue avec",
-  "PASSER PAR": "passe par",
-  "PARLER": "parle",
-  "SE SERVIR DE": "se sert de",
-  "AVOIR": "a",
-  "ATTEINDRE": "atteint",
-  "SUPPORTER": "supporte",
-  "APPROCHER": "approche",
-  "CÉDER": "cède",
-  "ÊTRE VIEUX": "est vieux"
+  "AVOIR PEUR DE": {
+   "forme": "a peur de {O}",
+   "reprise": "en a peur"
+  },
+  "FAIRE": {
+   "forme": "fait {O}",
+   "reprise": "{le} fait"
+  },
+  "COMBATTRE": {
+   "forme": "combat {O}",
+   "reprise": "{le} combat"
+  },
+  "GOÛTER": {
+   "forme": "goûte {O}",
+   "reprise": "{le} goûte"
+  },
+  "AIMER": {
+   "forme": "aime {O}",
+   "reprise": "{le} aime"
+  },
+  "APPROCHER": {
+   "forme": "approche {O}",
+   "reprise": "{le} approche"
+  },
+  "POUVOIR FAIRE DU MAL À": {
+   "forme": "peut faire du mal à {O}",
+   "reprise": "peut lui faire du mal"
+  },
+  "SE SERVIR DE": {
+   "forme": "se sert de {O}",
+   "reprise": "s’en sert"
+  },
+  "AVOIR": {
+   "forme": "a {O}",
+   "reprise": "{le} a"
+  },
+  "UTILISER": {
+   "forme": "utilise {O}",
+   "reprise": "{le} utilise"
+  },
+  "JOUER AVEC": {
+   "forme": "joue avec {O}",
+   "reprise": "joue avec"
+  },
+  "MANGER": {
+   "forme": "mange {O}",
+   "reprise": "{le} mange"
+  },
+  "LIRE": {
+   "forme": "lit {O}",
+   "reprise": "{le} lit"
+  },
+  "SAVOIR": {
+   "forme": "sait {O}",
+   "reprise": "{le} sait"
+  },
+  "VOULOIR SAVOIR": {
+   "forme": "veut savoir {O}",
+   "reprise": "veut {le} savoir"
+  }
  },
- "nominaux": {
-  "AVOIR PEUR DE": "la peur",
-  "S'INQUIÉTER DE": "l'inquiétude"
+ "genres": {
+  "argent": "m",
+  "astre": "m",
+  "bouton": "m",
+  "cahier": "m",
+  "circonstance": "f",
+  "danger": "m",
+  "dilemme": "m",
+  "douleur": "f",
+  "erreur": "f",
+  "exercice": "m",
+  "gâteau": "m",
+  "guerre": "f",
+  "impératif": "m",
+  "instrument": "m",
+  "jouet": "m",
+  "langue": "f",
+  "mer": "f",
+  "mot": "m",
+  "nourriture": "f",
+  "occasion": "f",
+  "opinion": "f",
+  "opportunité": "f",
+  "pomme": "f",
+  "porte": "f",
+  "preuve": "f",
+  "prix": "m",
+  "test": "m",
+  "vent": "m"
  },
- "adjectifs_feminin": {
+ "feminins": {
   "blanc": "blanche",
   "doux": "douce",
   "bon": "bonne",
@@ -53,10 +107,9 @@
   "jaloux": "jalouse",
   "gentil": "gentille",
   "bas": "basse",
-  "gras": "grasse",
   "public": "publique"
  },
- "adjectifs_avant": [
+ "avant": [
   "bon",
   "beau",
   "jeune",
@@ -68,7 +121,6 @@
   "joli",
   "gros",
   "haut",
-  "bas",
-  "vieil"
+  "bas"
  ]
 }

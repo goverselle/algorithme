@@ -1,0 +1,83 @@
+:root {
+  --fond: #faf8fd;
+  --texte: #1d1626;
+  --doux: #6a6275;
+  --lilas: #9b6fd6;
+  --lilas-clair: #ece2f8;
+  --carte: #ffffff;
+  --bord: #e3dcef;
+  --rouge: #b03a3a;
+  --vert: #2a7a4a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fond: #17131d; --texte: #eee8f6; --doux: #a89fb5; --lilas: #c9a8f2;
+    --lilas-clair: #3b2d52; --carte: #211b2a; --bord: #3a3147; --rouge: #e88; --vert: #7c9;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header, main { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 24px; }
+h1 { margin: 0; font-size: 1.6rem; letter-spacing: .02em; }
+.sous { margin: .2rem 0 .4rem; color: var(--doux); }
+.etat { font-size: .8rem; color: var(--doux); margin-bottom: 1rem; }
+.err { color: var(--rouge); }
+button { font: inherit; cursor: pointer; border: 1px solid var(--lilas); background: var(--carte);
+  color: var(--texte); border-radius: 8px; padding: .35rem .8rem; }
+button:hover { background: var(--lilas-clair); }
+button.lien { border: none; background: none; color: var(--lilas); padding: 0; text-decoration: underline; }
+input, textarea { font: inherit; color: var(--texte); background: var(--carte); border: 1px solid var(--bord);
+  border-radius: 8px; padding: .5rem .7rem; width: 100%; }
+input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--lilas); outline-offset: 1px; }
+
+#recherche { margin-bottom: 1rem; }
+.groupe { margin-bottom: 1.1rem; }
+.groupe-titre { font-weight: 700; letter-spacing: .06em; font-size: .85rem; color: var(--lilas); }
+.groupe ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+.groupe li { margin: .15rem 0; }
+.groupe a { color: var(--texte); }
+.badge { font-size: .72rem; padding: .05rem .45rem; border-radius: 10px; border: 1px solid var(--bord);
+  color: var(--doux); white-space: nowrap; }
+.acompleter { border-color: #d9a441; color: #a8751a; }
+.avis-juste { border-color: var(--vert); color: var(--vert); }
+.avis-faux { border-color: var(--rouge); color: var(--rouge); }
+.avis-à-revoir { border-color: var(--lilas); color: var(--lilas); }
+.vide { color: var(--doux); }
+
+.ajout { margin: 1.5rem 0; padding: .9rem; border: 1px dashed var(--bord); border-radius: 10px; }
+.ajout-titre { font-weight: 600; margin-bottom: .5rem; }
+.ajout-ligne { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ajout-ligne input { flex: 1 1 160px; }
+.msg { font-size: .85rem; color: var(--doux); }
+
+.nav { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin: .3rem 0 1rem; }
+.nav span { display: flex; gap: .4rem; }
+#titre { margin: .2rem 0 .6rem; font-size: 1.3rem; }
+h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--lilas); margin: 1.6rem 0 .5rem; }
+.comprehension { font-size: 1.35rem; line-height: 1.45; background: var(--carte); border: 1px solid var(--bord);
+  border-left: 4px solid var(--lilas); border-radius: 10px; padding: 1rem 1.1rem; }
+.comprehension p { margin: .2rem 0; }
+.pasdephrase { color: var(--doux); font-size: 1rem; }
+.calcul { padding-left: 1.3rem; margin: 0; }
+.calcul li { margin: .35rem 0; }
+.calcul .sep { list-style: none; margin-left: -1.3rem; font-weight: 700; margin-top: .8rem; }
+.calcul .arret { color: var(--rouge); }
+.resultat { font-weight: 600; }
+.formule { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: .9em; letter-spacing: .01em;
+  overflow-wrap: anywhere; }
+.cel { display: inline-block; padding: 0 .28em; border-radius: .4em; border: 1.5px solid var(--lilas);
+  color: var(--lilas); font-weight: 700; line-height: 1.3; }
+.cel.ouverte { border-style: dashed; background: transparent; }
+.cel.pleine { border-style: solid; background: var(--lilas-clair); }
+.pourquoi p { margin: .3rem 0; }
+
+.avis .choix { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.avis label { display: flex; align-items: center; gap: .3rem; cursor: pointer; }
+.avis label input { width: auto; }
+.avis textarea { margin-bottom: .5rem; }
+.connexion { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 2rem 0;
+  padding-top: 1rem; border-top: 1px solid var(--bord); font-size: .9rem; }
+.connexion input { flex: 1 1 160px; width: auto; }
+.connexion[hidden], section[hidden] { display: none; }

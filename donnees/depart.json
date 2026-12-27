@@ -1,0 +1,33 @@
+{
+ "syntagmes": [
+  [
+   "",
+   "courageux"
+  ],
+  [
+   "soldat",
+   "courageux"
+  ],
+  [
+   "gâteau",
+   "délicieux"
+  ],
+  [
+   "jouet",
+   "dangereux"
+  ],
+  [
+   "instrument",
+   "utile"
+  ]
+ ],
+ "reglages": {
+  "generaux": [
+   "ÊTRE",
+   "FAIRE",
+   "POUVOIR",
+   "DEVOIR"
+  ],
+  "primitives": []
+ }
+}

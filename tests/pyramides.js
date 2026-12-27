@@ -1,6 +1,6 @@
 // Construit les pyramides de tous les mots du dictionnaire et affiche les plus parlantes.
 const fs = require('fs'), os = require('os');
-const { pyramide, termesDe, manquants, complete } = require('../site/pyramide.js');
+const { pyramide, termesDe, manquants, complete } = require('../site/algorithme.js');
 const dico = JSON.parse(fs.readFileSync(os.homedir() + '/Documents/dictionnaire/data/dictionnaire.json', 'utf8'));
 const index = Object.fromEntries(dico.map(e => [e.headword, e]));
 function dessiner(n, pref = '') {
