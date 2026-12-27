@@ -98,3 +98,6 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-details summary { cursor: pointer; color: var(--fg-dim); }
 .algo-arbre { list-style: none; margin: 0.2rem 0 0 0.9rem; padding: 0; }
 .algo-arbre .formula { display: inline; font-size: 0.7rem; }
+
+.algo-badge--type { border-color: var(--cell-1, #9b6fd6); color: var(--cell-1, #9b6fd6); }
+.algo-type { font-weight: 400; text-transform: none; letter-spacing: 0.02em; }

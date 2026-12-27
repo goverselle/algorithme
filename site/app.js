@@ -141,6 +141,8 @@
       `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div><ul>` +
       groupes[adj].map(i => {
         const s = liste[i], note = D.store.notes[cle(s)];
+        const types = s.calcul ? [...new Set(s.calcul.resultats.map(x => x.type).filter(Boolean))] : [];
+        const ty = types.map(t => `<span class="algo-badge algo-badge--type">${esc(t)}</span>`).join('');
         const ac = s.calcul && (s.calcul.arret || s.calcul.resultats.some(r => r.arret) || (s.calcul.e2.nom && s.calcul.e2.nom.absent)) ? '<span class="algo-badge algo-badge--acompleter">à compléter</span>' : '';
         let av = '';
         if (note && note.avis) {
@@ -148,7 +150,7 @@
           av = `<span class="algo-badge algo-badge--${k}">${esc(note.avis)}</span>`;
         }
         if (aspectChange(s)) av += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
-        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ac}${av}</li>`;
+        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${ac}${av}</li>`;
       }).join('') + '</ul></div>').join('');
     $('groupes').innerHTML = html || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
   }
@@ -263,7 +265,7 @@
       out.push(bloc(5, `On remplace ${esc(L)} par ${esc(x.e5.par)}`, `<p>« <span class="cell cell--libre cell-1">quelqu’un</span>${lettre(L)} » devient « <span class="cell cell--nom cell-1">${esc(x.e5.par)}</span>${lettre(L)} ».`
         + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '') + `</p>`));
       const e6 = x.e6;
-      out.push(bloc(6, 'L’enchaînement résultant',
+      out.push(bloc(6, 'L’enchaînement résultant' + (x.type ? ` <span class="algo-type">— ${esc(x.type)}</span>` : ''),
         (e6.enchainement.ok ? grand(cadresRemplis(e6.enchainement.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(e6.enchainement.manque.join(' ; '))}.</p>`)));
     }
     return out.join('');

@@ -373,6 +373,8 @@ function calculer(nom, adj, index, F, reglages, decisions) {
     if (r.e4.reponse !== 'OUI' && !r.decide) { r.arret = 4; return r; }
     r.e5 = etape5_remplir(nom, cellule, F);
     r.e6 = etape6_enchainement(nom, e2.adj, cellule, F);
+    // Le nom remplit la cellule par un terme commun : « enclenchement par X »
+    if (r.e4.reponse === 'OUI' && nom) r.type = 'enclenchement par ' + cellule;
     return r;
   });
   return { arret: null, e1, e2, e3, resultats };
