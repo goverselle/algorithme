@@ -174,7 +174,7 @@
     if (!C.e3.ok) return out.concat(bloc(3, 'Première compréhension', `<span class="algo-arret">Le calcul s’arrête ici : ${esc(C.e3.manque.join(' ; '))}.</span>`, 'algo-stop')).join('');
     const enc = C.e3.enchainement;
     out.push(bloc(3, 'Première compréhension : l’adjectif est en emploi constitutif',
-      `<p>Hypothèse : ${esc(r.adjectif)} est en emploi constitutif. C’est lui qui donne l’enchaînement. Une autre lecture est possible.</p>`
+      `<p>Hypothèse : ${esc(r.adjectif)} est en emploi constitutif. C’est lui qui donne l’enchaînement.</p>`
       + (enc.ok ? grand(cadres(enc.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(enc.manque.join(' ; '))}.</p>`)
       + `<div class="algo-autre"><b>Autre lecture</b> — <span class="algo-msg">à étudier</span></div>`));
     for (const x of C.resultats) {
