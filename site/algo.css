@@ -1,0 +1,64 @@
+/* Algorithme : seulement la mise en page propre à ce site.
+   Couleurs, polices, tailles, boutons, formules, cellules et infobulles
+   viennent des fichiers CSS du dictionnaire (style.css, mobile.css). */
+
+.app--algo { display: block; }
+.app--algo .content { height: 100%; }
+
+.algo-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.algo-entete a { color: inherit; }
+.algo-sync { display: flex; align-items: center; gap: 0.5rem; font-size: 0.65rem; color: var(--fg-dim); }
+.algo-sync .filter-btn { padding: 2px 9px; }
+.algo-sync .err { color: #cc3333; }
+
+.algo-recherche { padding: 0; margin: 1.2rem 0 0.4rem; border: none; background: none; }
+
+.algo-groupe ul { list-style: none; margin: 0 0 0 1rem; padding: 0; }
+.algo-groupe li { margin: 0.25rem 0; font-size: 0.85rem; }
+.algo-groupe a { color: var(--fg); text-decoration: none; border-bottom: 1px dotted var(--fg-dim); }
+.algo-groupe a:hover { border-bottom-style: solid; }
+.algo-badge { font-size: 0.6rem; padding: 0.05rem 0.4rem; margin-left: 0.4rem; border: 1px solid var(--fg-faint);
+  border-radius: 10px; color: var(--fg-dim); white-space: nowrap; vertical-align: 1px; }
+.algo-badge--acompleter { border-color: #c99a2e; color: #9a6f12; }
+.algo-badge--juste { border-color: #2a7a2a; color: #2a7a2a; }
+.algo-badge--faux { border-color: #cc3333; color: #cc3333; }
+.algo-badge--revoir { border-color: var(--cell-1, #9b6fd6); color: var(--cell-1, #9b6fd6); }
+
+.algo-ajout { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.algo-ajout .sb-search, .algo-connexion .sb-search { padding: 0; border: none; background: none; flex: 1 1 160px; }
+.algo-msg { font-size: 0.7rem; color: var(--fg-dim); }
+
+.algo-nav { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+.algo-nav span { display: flex; gap: 0.4rem; }
+
+.algo-comprehension { font-size: 1.05rem; line-height: 1.5; margin: 0.4rem 0 0; padding: 0.9rem 1rem;
+  border-left: 3px solid var(--cell-1, #9b6fd6); background: var(--cell-1-bg, #ece2f8); }
+.algo-comprehension p { margin: 0.2rem 0; }
+.algo-pasdephrase { color: var(--fg-dim); font-size: 0.8rem; }
+
+#calcul { padding: 0.8rem 1rem; }
+#calcul .algo-etape { font-size: 0.8rem; margin: 0.35rem 0; }
+#calcul .algo-etape .formula { display: inline; margin: 0; }
+#calcul .algo-sep { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; margin-top: 0.9rem; }
+#calcul .algo-arret { color: #cc3333; }
+#calcul .algo-resultat { font-weight: 700; }
+.algo-mot { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.algo-mot:hover { border-bottom-style: solid; }
+
+.algo-pourquoi { font-size: 0.8rem; }
+.algo-pourquoi p { margin: 0.3rem 0; }
+
+.algo-avis textarea { width: 100%; font: inherit; font-size: 0.8rem; padding: 0.5rem; border: 1px solid #ccc;
+  border-radius: 3px; margin: 0.5rem 0; background: #fff; color: #111; }
+.algo-choix { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: 0.8rem; }
+.algo-choix label { display: flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+.algo-alerte { font-size: 0.75rem; color: #9a6f12; border-left: 3px solid #c99a2e; padding: 0.3rem 0.6rem; margin-bottom: 0.6rem; }
+
+.algo-connexion { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 2.5rem;
+  padding-top: 1rem; border-top: 1px solid var(--fg-faint); font-size: 0.75rem; }
+section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
+
+@media (max-width: 768px) {
+  .app--algo .content { padding: 1.2rem 16px 3rem; }
+  .algo-comprehension { font-size: 0.95rem; }
+}

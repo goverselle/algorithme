@@ -4,8 +4,8 @@ Site « algorithme » : nom + adjectif → aspect fils (TBS).
 Blueprint Flask monté sur /algorithme. Il sert les pages du dossier site/ et
 une petite API :
 
-- les mots viennent du dictionnaire sur GitHub (lecture seule), relu à chaque
-  ouverture de la page ;
+- la page lit le dictionnaire directement sur GitHub (lecture seule) ; /api/dico
+  en garde une copie de secours ;
 - la liste de départ et la table de conjugaison sont dans donnees/ ;
 - ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
@@ -119,14 +119,25 @@ def deconnexion():
 
 @algorithme.get("/api/donnees")
 def donnees():
-    d = dictionnaire()
-    return jsonify({
-        "dictionnaire": d["entrees"], "lu": d["lu"], "erreur": d.get("erreur"),
+    """Ce qui est propre au site. Le dictionnaire, lui, est lu par la page
+    directement sur GitHub (voir /api/dico pour la copie de secours)."""
+    r = jsonify({
         "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),
         "formes": _lire(os.path.join(DONNEES, "formes.json"), {}),
         "store": _store(),
         "connectee": _connectee(),
     })
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+@algorithme.get("/api/dico")
+def dico():
+    """Copie de secours du dictionnaire, si GitHub ne répond pas au navigateur."""
+    d = dictionnaire()
+    r = jsonify({"entrees": d["entrees"], "lu": d["lu"], "erreur": d.get("erreur")})
+    r.headers["Cache-Control"] = "no-store"
+    return r
 
 
 @algorithme.get("/api/export")
@@ -173,7 +184,9 @@ def note():
         return jsonify({"erreur": "avis inconnu"}), 400
 
     def f(s):
+        asp = b.get("aspects") if isinstance(b.get("aspects"), dict) else None
         s["notes"][cle] = {"avis": b.get("avis"), "commentaire": str(b.get("commentaire", ""))[:2000],
+                           "aspects": {k: str(asp.get(k, ""))[:400] for k in ("adjectif", "nom")} if asp else None,
                            "quand": time.strftime("%Y-%m-%d %H:%M")}
     return jsonify(_modifier(f)["notes"][cle])
 

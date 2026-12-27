@@ -2,68 +2,80 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Algorithme TBS</title>
-<link rel="stylesheet" href="style.css">
+<!-- Les vrais fichiers CSS du dictionnaire, tels qu'ils sont publiés -->
+<link rel="stylesheet" href="https://goverselle.github.io/dictionnaryTBS/style.css">
+<link rel="stylesheet" href="https://goverselle.github.io/dictionnaryTBS/mobile.css">
+<!-- Seulement la mise en page propre à ce site (une colonne, liste, avis) -->
+<link rel="stylesheet" href="algo.css">
 </head>
 <body>
-<header>
-  <h1>Algorithme</h1>
-  <p class="sous">Un nom et un adjectif, selon la théorie des blocs sémantiques</p>
-  <div id="etat" class="etat"></div>
-</header>
+<div class="app app--algo">
+  <span class="corner corner--tr"></span>
+  <span class="corner corner--bl"></span>
+  <main class="content" id="content">
 
-<main>
-  <!-- Écran 1 : la liste -->
-  <section id="liste">
-    <input id="recherche" type="search" placeholder="Chercher un syntagme…" autocomplete="off">
-    <div id="groupes"></div>
-    <form id="ajout" class="ajout">
-      <div class="ajout-titre">Ajouter un syntagme</div>
-      <div class="ajout-ligne">
-        <input id="ajout-nom" placeholder="nom (vide : « un … »)" autocomplete="off">
-        <input id="ajout-adj" placeholder="adjectif" autocomplete="off" required>
-        <button type="submit">Ajouter</button>
+    <div class="algo-entete">
+      <div>
+        <div class="headword">Algorithme</div>
+        <div class="entry-updated">Un nom et un adjectif, selon la théorie des blocs sémantiques ·
+          <a href="https://goverselle.github.io/dictionnaryTBS/" target="_blank" rel="noopener">le dictionnaire</a></div>
       </div>
-      <div id="ajout-msg" class="msg"></div>
-    </form>
-  </section>
+      <div class="algo-sync"><span id="sync-etat"></span>
+        <button id="sync" class="filter-btn" title="Forcer la mise à jour du dictionnaire" aria-label="Forcer la mise à jour">↻</button></div>
+    </div>
 
-  <!-- Écran 2 : un syntagme -->
-  <section id="detail" hidden>
-    <nav class="nav">
-      <button id="retour" class="lien">← La liste</button>
-      <span>
-        <button id="prec" aria-label="Syntagme précédent">← précédent</button>
-        <button id="suiv" aria-label="Syntagme suivant">suivant →</button>
-      </span>
-    </nav>
-    <h2 id="titre"></h2>
-    <div id="comprehension" class="comprehension"></div>
-    <h3>Le calcul</h3>
-    <ol id="calcul" class="calcul"></ol>
-    <h3>Pourquoi ce nom convient</h3>
-    <div id="pourquoi" class="pourquoi"></div>
-    <h3>Mon avis</h3>
-    <form id="avis" class="avis">
-      <div class="choix">
-        <label><input type="radio" name="avis" value="juste"> juste</label>
-        <label><input type="radio" name="avis" value="faux"> faux</label>
-        <label><input type="radio" name="avis" value="à revoir"> à revoir</label>
-      </div>
-      <textarea id="commentaire" rows="3" placeholder="Commentaire"></textarea>
-      <button type="submit">Enregistrer</button>
-      <span id="avis-msg" class="msg"></span>
-    </form>
-  </section>
+    <!-- Écran 1 : la liste -->
+    <section id="liste">
+      <div class="sb-search algo-recherche"><input id="recherche" type="search" placeholder="Chercher un syntagme..." autocomplete="off" spellcheck="false"></div>
+      <div id="groupes"></div>
+      <div class="section-title">Ajouter un syntagme</div>
+      <form id="ajout" class="algo-ajout">
+        <div class="sb-search"><input id="ajout-nom" placeholder="nom (vide : « un … »)" autocomplete="off"></div>
+        <div class="sb-search"><input id="ajout-adj" placeholder="adjectif" autocomplete="off" required></div>
+        <button type="submit" class="btn-pill btn-pill--mint">Ajouter</button>
+        <span id="ajout-msg" class="algo-msg"></span>
+      </form>
+    </section>
 
-  <form id="connexion" class="connexion" hidden>
-    <span>Pour enregistrer :</span>
-    <input id="mdp" type="password" placeholder="mot de passe" autocomplete="current-password">
-    <button type="submit">Se connecter</button>
-    <span id="cx-msg" class="msg"></span>
-  </form>
-</main>
+    <!-- Écran 2 : un syntagme -->
+    <section id="detail" class="entry" hidden>
+      <nav class="algo-nav">
+        <button id="retour" class="btn-pill btn-pill--dim">← La liste</button>
+        <span>
+          <button id="prec" class="btn-pill">← précédent</button>
+          <button id="suiv" class="btn-pill">suivant →</button>
+        </span>
+      </nav>
+      <div class="headword" id="titre"></div>
+      <div id="comprehension" class="algo-comprehension"></div>
+      <div class="section-title">Le calcul</div>
+      <div class="aspect-group"><div class="aspect" id="calcul"></div></div>
+      <div class="section-title">Pourquoi ce nom convient</div>
+      <div id="pourquoi" class="algo-pourquoi"></div>
+      <div class="section-title">Mon avis</div>
+      <form id="avis" class="algo-avis">
+        <div id="avis-alerte" class="algo-alerte" hidden></div>
+        <div class="algo-choix">
+          <label><input type="radio" name="avis" value="juste"> juste</label>
+          <label><input type="radio" name="avis" value="faux"> faux</label>
+          <label><input type="radio" name="avis" value="à revoir"> à revoir</label>
+        </div>
+        <textarea id="commentaire" rows="3" placeholder="Commentaire"></textarea>
+        <button type="submit" class="btn-pill btn-pill--mint">Enregistrer</button>
+        <span id="avis-msg" class="algo-msg"></span>
+      </form>
+    </section>
+
+    <form id="connexion" class="algo-connexion" hidden>
+      <span>Pour enregistrer :</span>
+      <div class="sb-search"><input id="mdp" type="password" placeholder="mot de passe" autocomplete="current-password"></div>
+      <button type="submit" class="btn-pill">Se connecter</button>
+      <span id="cx-msg" class="algo-msg"></span>
+    </form>
+  </main>
+</div>
 
 <script src="algorithme.js"></script>
 <script src="app.js"></script>
