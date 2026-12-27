@@ -60,6 +60,10 @@
   "VOULOIR SAVOIR": {
    "forme": "veut savoir {O}",
    "reprise": "veut {le} savoir"
+  },
+  "SUPPORTER": {
+   "forme": "supporte {O}",
+   "reprise": "{le} supporte"
   }
  },
  "genres": {

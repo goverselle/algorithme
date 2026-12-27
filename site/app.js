@@ -167,7 +167,9 @@
     out.push(bloc(1, 'La phrase', grand(esc(C.e1.phrase))));
     const A = C.e2.adj, N = C.e2.nom;
     const col = (mot, cat, e, ouvertes, pleines) => `<div class="algo-col">${lienMot(mot)} <span class="cat-badge">${cat}</span><br>`
-      + (e.absent ? `<span class="algo-acompleter">à compléter</span> <span class="algo-msg">(${esc(e.absent)})</span>` : formule(e.aspect, ouvertes, [], pleines)) + '</div>';
+      + (e.absent ? `<span class="algo-acompleter">à compléter</span> <span class="algo-msg">(${esc(e.absent)})</span>` : formule(e.aspect, ouvertes, [], pleines))
+      + (e.herite ? `<div class="algo-herite">${e.herite.aspect ? formule(e.herite.aspect, [], [], (e.herite.cellules || []).filter(c => c !== 'BLOC')) : '<span class="algo-acompleter">à compléter</span>'}`
+        + `<br><span class="algo-msg">hérité de ${lienMot(e.herite.de, e.herite.de.replace(' (NOM)', '').toLowerCase())} — seul X est commun</span></div>` : '') + '</div>';
     out.push(bloc(2, 'Les deux aspects', `<div class="algo-cote">${N ? col(r.nom, 'nom', N, [], N.cellules || []) : '<div class="algo-col">pas de nom</div>'}${col(r.adjectif, 'adjectif', A, A.cellules || [])}</div>`));
     if (!C.e3.ok) return out.concat(bloc(3, 'Première compréhension', `<span class="algo-arret">Le calcul s’arrête ici : ${esc(C.e3.manque.join(' ; '))}.</span>`, 'algo-stop')).join('');
     const enc = C.e3.enchainement;
@@ -178,11 +180,17 @@
     for (const x of C.resultats) {
       const L = x.cellule, e4 = x.e4;
       let corps = `<div class="algo-reponse algo-reponse--${e4.reponse === 'OUI' ? 'oui' : e4.reponse === 'NON' ? 'non' : 'nsp'}">${esc(e4.reponse)}</div>`;
+      if (e4.chemin && e4.chemin.length) {
+        const fin = e4.chemin[e4.chemin.length - 1];
+        const B = fin.aspect ? fin.aspect.split(/ (?:DC|PT) /)[1] : null;
+        corps += `<p>Chemin : ${esc(r.nom)} → ` + e4.chemin.map(h => lienMot(h.terme, h.terme.replace(' (NOM)', '').toLowerCase())).join(' → ')
+          + (B ? ` → ${formule(B, [L])}` : ' → <span class="algo-acompleter">à compléter</span>') + `</p>`;
+      }
       if (e4.reponse === 'OUI' && e4.communs) corps += `<p>Terme commun : ` + e4.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif.toUpperCase())}, étage ${m.etageNom} dans celle de ${esc(NOM)})`).join(' ; ') + '.</p>';
       else if (e4.reponse === 'OUI') corps += `<p>${esc(e4.raison)}.</p>`;
       else {
         corps += `<p>${esc(e4.raison.charAt(0).toUpperCase() + e4.raison.slice(1))}.</p>`;
-        if (e4.manque && e4.manque.length) corps += `<p>Entrées qui manquent : ${e4.manque.map(m => lienMot(m)).join(', ')}.</p>`;
+        if (e4.manque && e4.manque.length) corps += `<p>Entrées qui manquent (sans aspect) : ${[...new Set(e4.manque)].map(m => lienMot(m)).join(', ')}.</p>`;
         corps += `<p class="algo-generaux">Termes trop généraux, non comptés : ${esc(((D.depart.reglages || {}).generaux || []).join(', '))}.</p>`;
         corps += x.decide ? `<p class="algo-decide">Décidé par Lily : il convient. <button class="filter-btn" data-annuler="${esc(L)}">annuler</button></p>`
           : `<p>${formule(L, [L])} reste ouvert, le calcul s’arrête ici.</p><button class="btn-pill btn-pill--mint" data-decider="${esc(L)}">Je décide : il convient</button> <span class="algo-msg" id="decider-msg"></span>`;

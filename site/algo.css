@@ -84,3 +84,5 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-acompleter { color: #9a6f12; font-weight: 700; }
 .algo-autre { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px dashed var(--fg-faint); font-size: 0.75rem; }
 .algo-comprehension .cell { font-weight: 400; }
+
+.algo-herite { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px dashed var(--fg-faint); }

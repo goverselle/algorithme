@@ -110,6 +110,7 @@ function pyramide(mot, index, R = {}) {
   if (!a) return { terme: mot, etage: 0, etat: 'à compléter', raison: 'pas d’aspect', enfants: [] };
   const racine = { terme: mot, etage: 0, etat: 'ok', aspect: a.aspect.replace(/\*/g, ''), args: variables(a.aspect), enfants: [] };
   developper(racine, a, [mot], index, prim, max);
+  heriter(racine, e, [mot], index, prim, max);
   return racine;
 }
 
@@ -152,6 +153,36 @@ function developper(noeud, asp, chemin, index, prim, max) {
   }
 }
 
+// Héritage « est un » (HOMME est un ÊTRE (NOM)) : l'aspect du parent, lu dans son entrée.
+// Seule la cellule est commune (X de l'homme = X de l'être) ; les autres lettres du
+// parent sont de nouveaux arguments (Y₁…), sans lien avec celles de l'aspect propre.
+function heriter(noeud, e, chemin, index, prim, max) {
+  const parent = e && e.est_un;
+  if (!parent) return;
+  const pe = index[parent], pa = pe && (pe.signification.interne || [])[0];
+  const n = { terme: parent, etage: noeud.etage + 1, herite: true, args: [], enfants: [] };
+  noeud.enfants.push(n);
+  if (chemin.includes(parent)) { n.etat = 'boucle'; return; }
+  if (!pa) { n.etat = prim.has(parent) ? 'primitive' : 'à compléter'; n.raison = pe ? 'entrée sans aspect' : 'pas d’entrée'; return; }
+  const cellEnfant = ((e.signification.interne || [])[0] || {}).cellules || [];
+  const cellParent = (pa.cellules || []).filter(c => c !== 'BLOC');
+  const table = {};
+  if (cellParent[0] && cellEnfant[0]) table[cellParent[0]] = cellEnfant[0];
+  for (const v of variables(pa.aspect)) if (!table[v]) table[v] = v + indice(n.etage);
+  n.entree = parent; n.etat = 'ok';
+  n.aspect = renommer(pa.aspect, table);
+  n.args = [...new Set(Object.values(table).filter(v => variables(n.aspect).includes(v)))];
+  developper(n, pa, [...chemin, parent], index, prim, max);
+  heriter(n, pe, [...chemin, parent], index, prim, max);
+}
+
+// Le chemin d'héritage d'une pyramide : [nœuds hérités, du plus proche au plus lointain]
+function heritage(p) {
+  const out = []; let n = p;
+  while (n) { const h = (n.enfants || []).find(c => c.herite); if (!h) break; out.push(h); n = h; }
+  return out;
+}
+
 // Tous les termes d'une pyramide, avec leur étage et leurs arguments
 function termesDe(p, out = []) {
   for (const n of p.enfants) { out.push(n); termesDe(n, out); }
@@ -182,12 +213,17 @@ function comparer(pAdj, celluleAdj, pNom, celluleNom, generaux) {
 
 const GENERAUX = ['ÊTRE', 'FAIRE', 'POUVOIR', 'DEVOIR'];
 
-function lireEntree(index, mot) {             // { mot, aspect, cellules } ou une raison
+function lireEntree(index, mot) {             // { mot, aspect, cellules, herite } ou une raison
   const e = index[(mot || '').toUpperCase()];
   if (!e) return { mot, absent: `l’entrée ${String(mot).toUpperCase()} n’existe pas dans le dictionnaire` };
   const a = (e.signification.interne || [])[0];
   if (!a) return { mot, absent: `l’entrée ${String(mot).toUpperCase()} n’a pas d’aspect` };
-  return { mot, aspect: a.aspect.replace(/\*/g, ''), cellules: (a.cellules || []).filter(c => c !== 'BLOC') };
+  const out = { mot, aspect: a.aspect.replace(/\*/g, ''), cellules: (a.cellules || []).filter(c => c !== 'BLOC') };
+  if (e.est_un) {                            // l'aspect hérité, lu dans l'entrée parente
+    const pe = index[e.est_un], pa = pe && (pe.signification.interne || [])[0];
+    out.herite = { de: e.est_un, aspect: pa ? pa.aspect.replace(/\*/g, '') : null, cellules: pa ? (pa.cellules || []) : [] };
+  }
+  return out;
 }
 
 // Étape 1 : la phrase de départ
@@ -218,9 +254,10 @@ function etape4_convient(nom, adj, cellule, index, reglages) {
   const R = { primitives: (reglages && reglages.primitives) || [] };
   const pAdj = pyramide(adj.mot.toUpperCase(), index, R), pNom = pyramide(nom.toUpperCase(), index, R);
   const c = comparer(pAdj, cellule, pNom, n.cellules[0], (reglages && reglages.generaux) || GENERAUX);
-  if (c.statut === 'terme commun') return { reponse: 'OUI', communs: c.communs, nom: n };
-  if (c.statut === 'pas de terme commun') return { reponse: 'NON', raison: 'aucun terme commun, et les deux pyramides sont complètes', nom: n };
-  return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n };
+  const chemin = heritage(pNom).map(h => ({ terme: h.terme, aspect: h.aspect || null, etat: h.etat }));
+  if (c.statut === 'terme commun') return { reponse: 'OUI', communs: c.communs, nom: n, chemin };
+  if (c.statut === 'pas de terme commun') return { reponse: 'NON', raison: 'aucun terme commun, et les deux pyramides sont complètes', nom: n, chemin };
+  return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n, chemin };
 }
 
 // Étape 5 : remplir la cellule : « quelqu’un » devient « un homme »
@@ -348,5 +385,5 @@ function calculer(nom, adj, index, F, reglages, decisions) {
 }
 
 if (typeof module !== 'undefined') module.exports = { calculer, etape1_phrase, etape2_aspects, etape3_constitutif, etape4_convient,
-  etape5_remplir, etape6_verbe, etape7_resultat, enchainement, pyramide, comparer, termesDe };
+  etape5_remplir, etape6_verbe, etape7_resultat, enchainement, pyramide, comparer, termesDe, heritage };
 if (typeof window !== 'undefined') window.ALGO = { calculer };
