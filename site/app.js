@@ -169,7 +169,7 @@
     const col = (mot, cat, e, ouvertes, pleines) => `<div class="algo-col">${lienMot(mot)} <span class="cat-badge">${cat}</span><br>`
       + (e.absent ? `<span class="algo-acompleter">à compléter</span> <span class="algo-msg">(${esc(e.absent)})</span>` : formule(e.aspect, ouvertes, [], pleines))
       + (e.herite ? `<div class="algo-herite">${e.herite.aspect ? formule(e.herite.aspect, [], [], (e.herite.cellules || []).filter(c => c !== 'BLOC')) : '<span class="algo-acompleter">à compléter</span>'}`
-        + `<br><span class="algo-msg">hérité de ${lienMot(e.herite.de, e.herite.de.replace(' (NOM)', '').toLowerCase())} — seul X est commun</span></div>` : '') + '</div>';
+        + `<br><span class="algo-msg">hérité de ${lienMot(e.herite.de, e.herite.de.replace(' (NOM)', '').toLowerCase())}</span></div>` : '') + '</div>';
     out.push(bloc(2, 'Les deux aspects', `<div class="algo-cote">${N ? col(r.nom, 'nom', N, [], N.cellules || []) : '<div class="algo-col">pas de nom</div>'}${col(r.adjectif, 'adjectif', A, A.cellules || [])}</div>`));
     if (!C.e3.ok) return out.concat(bloc(3, 'Première compréhension', `<span class="algo-arret">Le calcul s’arrête ici : ${esc(C.e3.manque.join(' ; '))}.</span>`, 'algo-stop')).join('');
     const enc = C.e3.enchainement;
