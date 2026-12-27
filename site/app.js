@@ -162,6 +162,10 @@
   const cadres = t => esc(t)
     .replace(/⟦o:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--libre cell-1" data-tip="cellule ouverte">${w}</span>${lettre(L)}`)
     .replace(/⟦p:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--nom cell-1" data-tip="cellule remplie">${w}</span>${lettre(L)}`);
+  // Étape 6 : sans lettres ; « quelque chose » / « quelqu’un » remplissent la cellule par le plus général
+  const cadresRemplis = t => esc(t)
+    .replace(/⟦o:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--nom cell-1" data-tip="${esc(L)} est rempli par « ${w.toLowerCase()} », le plus général possible">${w}</span>`)
+    .replace(/⟦p:([^|]*)\|([^⟧]*)⟧/g, (m, L, w) => `<span class="cell cell--nom cell-1" data-tip="${esc(L)} est rempli par le nom">${w}</span>`);
   const grand = t => `<p class="algo-comprehension">${t}</p>`;
 
 
@@ -259,8 +263,8 @@
       out.push(bloc(5, `On remplace ${esc(L)} par ${esc(x.e5.par)}`, `<p>« <span class="cell cell--libre cell-1">quelqu’un</span>${lettre(L)} » devient « <span class="cell cell--nom cell-1">${esc(x.e5.par)}</span>${lettre(L)} ».`
         + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '') + `</p>`));
       const e6 = x.e6;
-      out.push(bloc(6, 'L’enchaînement résultant', `<p class="algo-resultat">${formule(e6.aspect, [], [NOM || 'UN'])}</p>`
-        + (e6.enchainement.ok ? grand(cadres(e6.enchainement.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(e6.enchainement.manque.join(' ; '))}.</p>`)));
+      out.push(bloc(6, 'L’enchaînement résultant',
+        (e6.enchainement.ok ? grand(cadresRemplis(e6.enchainement.texte)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(e6.enchainement.manque.join(' ; '))}.</p>`)));
     }
     return out.join('');
   }
