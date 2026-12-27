@@ -2,13 +2,13 @@
 // Un seul fichier, une fonction par étape. L'interface (app.js) ne fait qu'afficher.
 // Navigateur et Node.
 //
-//   etape1_adjectif      l'aspect de l'adjectif, tel que dans le dictionnaire
-//   etape2_cellule       la cellule ouverte de l'adjectif
-//   etape3_convient      le nom convient-il ? OUI / NON / ON NE SAIT PAS (pyramides)
-//   etape4_remplir       la cellule reçoit le nom
-//   etape5_verbe         FAIRE devient le verbe propre du nom, ou reste
-//   etape6_resultat      l'aspect fils
-//   etape7_comprehension la phrase de compréhension (table de conjugaison)
+//   etape1_phrase        la phrase de départ : « C'est un homme courageux. »
+//   etape2_aspects       les deux aspects, lus dans le dictionnaire
+//   etape3_constitutif   hypothèse : l'adjectif est constitutif, il donne l'enchaînement
+//   etape4_convient      le nom convient-il ? OUI / NON / ON NE SAIT PAS (pyramides)
+//   etape5_remplir       « quelqu'un » devient « un homme »
+//   etape6_verbe         FAIRE devient le verbe propre du nom, ou reste
+//   etape7_resultat      l'aspect fils et son enchaînement
 //   calculer             enchaîne les étapes et dit où le calcul s'arrête
 
 // Du nom + adjectif à l'aspect « fils ». Fonctionne dans le navigateur et avec Node.
@@ -190,21 +190,27 @@ function lireEntree(index, mot) {             // { mot, aspect, cellules } ou un
   return { mot, aspect: a.aspect.replace(/\*/g, ''), cellules: (a.cellules || []).filter(c => c !== 'BLOC') };
 }
 
-// Étape 1 : l'aspect de l'adjectif
-function etape1_adjectif(adj, index) {
-  const a = lireEntree(index, adj);
-  return a.absent ? { ok: false, manque: [a.absent] } : { ok: true, adj: a };
+// Étape 1 : la phrase de départ
+function etape1_phrase(nom, adj, F) {
+  return { phrase: `C’est ${groupeNominal(nom, adj, F)}.` };
 }
 
-// Étape 2 : la cellule ouverte (celle que le dictionnaire indique)
-function etape2_cellule(adj) {
-  return adj.cellules.length ? { ok: true, cellules: adj.cellules }
-    : { ok: false, manque: [`la cellule de ${adj.mot.toUpperCase()} n’est pas indiquée dans le dictionnaire`] };
+// Étape 2 : les deux aspects, lus dans le dictionnaire
+function etape2_aspects(nom, adj, index) {
+  return { adj: lireEntree(index, adj), nom: nom ? lireEntree(index, nom) : null };
 }
 
-// Étape 3 : le nom convient-il pour la cellule ? Terme commun aux deux pyramides,
+// Étape 3 : hypothèse de l'emploi constitutif — l'adjectif seul donne l'enchaînement,
+// ses cellules restent ouvertes
+function etape3_constitutif(adj, F) {
+  if (adj.absent) return { ok: false, manque: [adj.absent] };
+  if (!adj.cellules.length) return { ok: false, manque: [`la cellule de ${adj.mot.toUpperCase()} n’est pas indiquée dans le dictionnaire`] };
+  return { ok: true, cellules: adj.cellules, enchainement: enchainement(adj.aspect, null, F) };
+}
+
+// Étape 4 : le nom convient-il pour la cellule ? Terme commun aux deux pyramides,
 // portant sur la cellule (termes trop généraux exclus).
-function etape3_convient(nom, adj, cellule, index, reglages) {
+function etape4_convient(nom, adj, cellule, index, reglages) {
   if (!nom) return { reponse: 'OUI', raison: 'pas de nom : l’article remplit la cellule' };
   const n = lireEntree(index, nom);
   if (n.absent) return { reponse: 'ON NE SAIT PAS', raison: n.absent, manque: [nom.toUpperCase()] };
@@ -217,13 +223,13 @@ function etape3_convient(nom, adj, cellule, index, reglages) {
   return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n };
 }
 
-// Étape 4 : remplir la cellule
-function etape4_remplir(nom, cellule) {
-  return { cellule, par: nom || 'un' };
+// Étape 5 : remplir la cellule : « quelqu’un » devient « un homme »
+function etape5_remplir(nom, cellule, F) {
+  return { cellule, par: nom ? article(nom, F) + ' ' + nom : 'un' };
 }
 
-// Étape 5 : FAIRE devient le verbe que le nom fournit (conséquent de son aspect), sinon reste
-function etape5_verbe(nom, adj, cellule, index) {
+// Étape 6 : FAIRE devient le verbe que le nom fournit (conséquent de son aspect), sinon reste
+function etape6_verbe(nom, adj, cellule, index) {
   if (!/(^| )X FAIRE Y( |$)/.test(adj.aspect.replace(/NEG /g, ''))) return { change: false, texte: 'pas de FAIRE à préciser' };
   if (!nom) return { change: false, texte: 'pas de nom : FAIRE reste' };
   const n = lireEntree(index, nom);
@@ -236,36 +242,48 @@ function etape5_verbe(nom, adj, cellule, index) {
   return { change: false, texte: `${nom.toUpperCase()} n’a pas de verbe propre : FAIRE reste` };
 }
 
-// Étape 6 : l'aspect fils (fonction fils d'origine)
-function etape6_resultat(nom, adj, cellule, verbe) {
-  return fils({ aspect: adj.aspect }, nom || 'UN', { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage }, cellule);
+// Étape 7 : le résultat — l'aspect fils (fonction fils d'origine) et son enchaînement
+function etape7_resultat(nom, adj, cellule, verbe, F) {
+  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage }, cellule);
+  return { aspect, enchainement: enchainement(aspect, nom, F) };
 }
 
-function etape7_comprehension(lu, cellule, aspectFils, F) {
-  const NOM = lu.nom ? lu.nom.mot.toUpperCase() : 'UN';
-  const genre = (lu.nom && (F.genres || {})[lu.nom.mot.toLowerCase()]) || 'm';
-  const voy = s => /^[aeiouyhéèêàâîôûœ]/i.test(s);
-  const le = g => (g === 'f' ? 'la' : 'le');
-  const dejaVu = new Set();
-  const ref = (tok, role) => {             // un argument → mots
+// ---------------------------------------------------------------- phrases (table de conjugaison)
+// Les mots de l'aspect, sans synonymes. Un argument ouvert est marqué ⟦o|…⟧,
+// un argument rempli ⟦p|…⟧ : l'interface les encadre (pointillés / plein).
+
+const genreDe = (nom, F) => (nom && (F.genres || {})[nom.toLowerCase()]) || 'm';
+const article = (nom, F) => (genreDe(nom, F) === 'f' ? 'une' : 'un');
+const voyelle = s => /^[aeiouyhéèêàâîôûœ]/i.test(s);
+
+function groupeNominal(nom, adj, F) {
+  const a = adj.toLowerCase();
+  if (!nom) return 'un ' + a;
+  const g = genreDe(nom, F), acc = g === 'f' ? ((F.feminins || {})[a] || feminin(a)) : a;
+  const n = nom.toLowerCase();
+  return article(nom, F) + ' ' + ((F.avant || []).includes(a) ? acc + ' ' + n : n + ' ' + acc);
+}
+
+function enchainement(aspect, nom, F) {
+  const NOM = nom ? nom.toUpperCase() : null, genre = genreDe(nom, F);
+  const dejaVu = new Set(), manque = [];
+  const ref = (tok, role) => {
     const premier = !dejaVu.has(tok); dejaVu.add(tok);
-    if (tok === NOM) {
-      if (role === 'sujet') return { mots: genre === 'f' ? 'elle' : 'il' };
-      if (premier && lu.nom) { const n = lu.nom.mot.toLowerCase(); return { mots: voy(n) ? 'l’' + n : le(genre) + ' ' + n }; }
+    if (NOM && tok === NOM) {
+      if (role === 'sujet') return { mots: premier ? `⟦p|${article(nom, F)} ${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
+      if (premier) { const n = nom.toLowerCase(); return { mots: `⟦p|${voyelle(n) ? 'l’' + n : (genre === 'f' ? 'la ' : 'le ') + n}⟧` }; }
       return { clitique: true, genre };
     }
-    if (/^[XZ]/.test(tok)) return role === 'sujet' ? { mots: premier ? 'quelqu’un' : 'il' } : (premier ? { mots: 'quelqu’un' } : { clitique: true, genre: 'm' });
-    if (/^[YW]/.test(tok)) return role === 'sujet' ? { mots: premier ? 'quelque chose' : 'il' } : (premier ? { mots: 'quelque chose' } : { clitique: true, genre: 'm' });
+    if (/^[XZ]/.test(tok)) return role === 'sujet' ? { mots: premier ? '⟦o|quelqu’un⟧' : 'il' } : (premier ? { mots: '⟦o|quelqu’un⟧' } : { clitique: true, genre: 'm' });
+    if (/^[YW]/.test(tok)) return role === 'sujet' ? { mots: premier ? '⟦o|quelque chose⟧' : 'il' } : (premier ? { mots: '⟦o|quelque chose⟧' } : { clitique: true, genre: 'm' });
     return null;
   };
-  const manque = [];
   const rendre = texte => {
     let s = texte.trim(), neg = false;
     for (let i = 0; i < 3; i++) { if (/^NEG /.test(s)) { neg = !neg; s = s.slice(4); } if (/^PERF/.test(s)) { manque.push('passé composé (PERF) : ' + s); return null; } }
     const m = s.match(/^(\S+) (.*)$/); if (!m) { manque.push(s); return null; }
-    let reste = m[2], n2 = false;
-    if (/^NEG /.test(reste)) { n2 = true; reste = reste.slice(4); }
-    if (n2) neg = !neg;
+    let reste = m[2];
+    if (/^NEG /.test(reste)) { neg = !neg; reste = reste.slice(4); }
     const cles = Object.keys(F.verbes).filter(k => reste === k || reste.startsWith(k + ' ')).sort((a, b) => b.length - a.length);
     if (!cles.length) { manque.push('forme de « ' + reste + ' »'); return null; }
     const forme = F.verbes[cles[0]], objet = reste.slice(cles[0].length).trim();
@@ -276,26 +294,21 @@ function etape7_comprehension(lu, cellule, aspectFils, F) {
       const o = ref(objet, 'objet'); if (!o) { manque.push(objet); return null; }
       if (o.clitique) {
         if (!forme.reprise) { manque.push('reprise de « ' + cles[0] + ' »'); return null; }
-        gv = forme.reprise.replace('{le}', w => '').trim();
         const cl = o.genre === 'f' ? 'la' : 'le';
-        gv = forme.reprise.replace(/\{le\} ?(\S)/, (_, c) => (voy(c) ? 'l’' : cl + ' ') + c);
-      } else gv = forme.forme.replace('{O}', o.mots).replace(/\bde le\b/, 'du').replace(/\bà le\b/, 'au').replace(/\bde les\b/, 'des').replace(/\bà les\b/, 'aux');
+        gv = forme.reprise.replace(/\{le\} ?(\S)/, (_, c) => (voyelle(c) ? 'l’' : cl + ' ') + c);
+      } else gv = forme.forme.replace('{O}', o.mots).replace(/\bde ⟦p\|le /, 'du ⟦p|').replace(/\bà ⟦p\|le /, 'au ⟦p|');
     }
-    if (neg) {                                // ne … pas autour du verbe conjugué
+    if (neg) {
       const c = gv.match(/^((?:(?:le|la|lui|en|se|y) )*(?:l’|s’)?)(\S+)(.*)$/);
-      const debut = c[1] + c[2];
-      gv = (voy(debut) ? 'n’' : 'ne ') + c[1] + c[2] + ' pas' + c[3];
+      gv = (voyelle(c[1] + c[2]) ? 'n’' : 'ne ') + c[1] + c[2] + ' pas' + c[3];
     }
     return sujet.mots + ' ' + gv;
   };
-  const t = termes(aspectFils);
-  const a = rendre(t.A), b = rendre(t.B);
+  const t = termes(aspect), a = rendre(t.A), b = rendre(t.B);
   if (!a || !b) return { ok: false, manque };
-  const adjMot = lu.adj.mot.toLowerCase();
-  const adjAcc = genre === 'f' ? ((F.feminins || {})[adjMot] || feminin(adjMot)) : adjMot;
-  const avant = (F.avant || []).includes(adjMot);
-  const gn = lu.nom ? (genre === 'f' ? 'une ' : 'un ') + (avant ? adjAcc + ' ' + lu.nom.mot.toLowerCase() : lu.nom.mot.toLowerCase() + ' ' + adjAcc) : 'un ' + adjMot;
-  return { ok: true, phrase: `C’est ${gn} : ${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.` };
+  const texte = `${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.`;
+  const majuscule = texte.replace(/^(⟦.\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());
+  return { ok: true, texte: majuscule, simple: majuscule.replace(/⟦.\|([^⟧]*)⟧/g, '$1') };
 }
 
 function feminin(a) {
@@ -318,23 +331,22 @@ function feminin(a) {
 
 // Enchaîne les étapes. decisions[cellule] = true : Lily a décidé que le nom convient.
 function calculer(nom, adj, index, F, reglages, decisions) {
-  const e1 = etape1_adjectif(adj, index);
-  if (!e1.ok) return { arret: 1, e1, resultats: [] };
-  const e2 = etape2_cellule(e1.adj);
-  if (!e2.ok) return { arret: 2, e1, e2, resultats: [] };
-  const resultats = e2.cellules.map(cellule => {
-    const r = { cellule, e3: etape3_convient(nom, e1.adj, cellule, index, reglages) };
-    r.decide = r.e3.reponse !== 'OUI' && !!(decisions && decisions[cellule]);
-    if (r.e3.reponse !== 'OUI' && !r.decide) { r.arret = 3; return r; }
-    r.e4 = etape4_remplir(nom, cellule);
-    r.e5 = etape5_verbe(nom, e1.adj, cellule, index);
-    r.e6 = etape6_resultat(nom, e1.adj, cellule, r.e5);
-    r.e7 = etape7_comprehension({ adj: e1.adj, nom: nom ? { mot: nom } : null }, cellule, r.e6, F);
+  const e1 = etape1_phrase(nom, adj, F);
+  const e2 = etape2_aspects(nom, adj, index);
+  const e3 = etape3_constitutif(e2.adj, F);
+  if (!e3.ok) return { arret: 3, e1, e2, e3, resultats: [] };
+  const resultats = e3.cellules.map(cellule => {
+    const r = { cellule, e4: etape4_convient(nom, e2.adj, cellule, index, reglages) };
+    r.decide = r.e4.reponse !== 'OUI' && !!(decisions && decisions[cellule]);
+    if (r.e4.reponse !== 'OUI' && !r.decide) { r.arret = 4; return r; }
+    r.e5 = etape5_remplir(nom, cellule, F);
+    r.e6 = etape6_verbe(nom, e2.adj, cellule, index);
+    r.e7 = etape7_resultat(nom, e2.adj, cellule, r.e6, F);
     return r;
   });
-  return { arret: null, e1, e2, resultats };
+  return { arret: null, e1, e2, e3, resultats };
 }
 
-if (typeof module !== 'undefined') module.exports = { calculer, etape1_adjectif, etape2_cellule, etape3_convient, etape4_remplir,
-  etape5_verbe, etape6_resultat, etape7_comprehension, pyramide, comparer, termesDe };
+if (typeof module !== 'undefined') module.exports = { calculer, etape1_phrase, etape2_aspects, etape3_constitutif, etape4_convient,
+  etape5_remplir, etape6_verbe, etape7_resultat, enchainement, pyramide, comparer, termesDe };
 if (typeof window !== 'undefined') window.ALGO = { calculer };

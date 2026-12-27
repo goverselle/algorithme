@@ -77,3 +77,10 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-generaux, .algo-decide { color: var(--fg-dim); font-size: 0.7rem; }
 .algo-decide { color: var(--cell-1, #9b6fd6); font-weight: 700; }
 .algo-etape-corps .algo-comprehension { font-size: 1.1rem; margin: 0; }
+
+.algo-cote { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.algo-col { min-width: 0; }
+.algo-col .formula { display: inline; }
+.algo-acompleter { color: #9a6f12; font-weight: 700; }
+.algo-autre { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px dashed var(--fg-faint); font-size: 0.75rem; }
+.algo-comprehension .cell { font-weight: 400; }
