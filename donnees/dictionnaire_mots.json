@@ -1,0 +1,1472 @@
+{
+ "noms": {
+  "argent": {
+   "mot": "argent",
+   "aspect": "X DONNER Y DC X AVOIR W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "astre": {
+   "mot": "astre",
+   "aspect": "Y BRILLER PT NEG X POUVOIR ATTEINDRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "bouton": {
+   "mot": "bouton",
+   "aspect": "X APPUYER Y DC X FONCTIONNER W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "cahier": {
+   "mot": "cahier",
+   "aspect": "X AVOIR Y DC X POUVOIR ÉCRIRE DANS Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "circonstance": {
+   "mot": "circonstance",
+   "aspect": "Y SE PASSER DC Y COMPTER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "danger": {
+   "mot": "danger",
+   "aspect": "Y ÊTRE LÀ DC Y POUVOIR FAIRE DU MAL À X",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "dilemme": {
+   "mot": "dilemme",
+   "aspect": "X CHOISIR Y PT X PERDRE W",
+   "cellules": [
+    "BLOC"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "douleur": {
+   "mot": "douleur",
+   "aspect": "X SENTIR Y DC X AVOIR MAL",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "erreur": {
+   "mot": "erreur",
+   "aspect": "X FAIRE Y PT NEG Y ÊTRE BON",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "exercice": {
+   "mot": "exercice",
+   "aspect": "X FAIRE Y PT NEG Y ÊTRE VRAI",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "guerre": {
+   "mot": "guerre",
+   "aspect": "Y ÊTRE PRÉCIEUX PT X DÉTRUIRE Y",
+   "cellules": [
+    "BLOC"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "gâteau": {
+   "mot": "gâteau",
+   "aspect": "X AVOIR Y DC X POUVOIR MANGER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "impératif": {
+   "mot": "impératif",
+   "aspect": "X DIRE Y À Z DC Z DEVOIR FAIRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "instrument": {
+   "mot": "instrument",
+   "aspect": "X AVOIR Y DC X FAIRE W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "jouet": {
+   "mot": "jouet",
+   "aspect": "X UTILISER Y DC X JOUER AVEC Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "langue": {
+   "mot": "langue",
+   "aspect": "X PARTAGER Y AVEC Z DC X COMPRENDRE Z",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "mer": {
+   "mot": "mer",
+   "aspect": "X PARCOURIR Y PT NEG X FINIR Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "mot": {
+   "mot": "mot",
+   "aspect": "X AVOIR Y DC X DIRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "nourriture": {
+   "mot": "nourriture",
+   "aspect": "X AVOIR Y DC X POUVOIR MANGER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "occasion": {
+   "mot": "occasion",
+   "aspect": "Y ÊTRE CIRCONSTANCE DC X POUVOIR FAIRE",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "opinion": {
+   "mot": "opinion",
+   "aspect": "NEG X SAVOIR Y PT Y SEMBLER À X W",
+   "cellules": [
+    "W"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "opportunité": {
+   "mot": "opportunité",
+   "aspect": "Y ÊTRE OCCASION DC X PROFITER DE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "pomme": {
+   "mot": "pomme",
+   "aspect": "X AVOIR Y DC X POUVOIR MANGER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "porte": {
+   "mot": "porte",
+   "aspect": "X SÉPARER DE Y PT W UNIR X ET Y",
+   "cellules": [
+    "W"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "preuve": {
+   "mot": "preuve",
+   "aspect": "X MONTRER Y À Z DC Z SAVOIR W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "prix": {
+   "mot": "prix",
+   "aspect": "X VOULOIR AVOIR Y DC X DEVOIR PAYER W",
+   "cellules": [
+    "W"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "test": {
+   "mot": "test",
+   "aspect": "X FAIRE Y DC X SAVOIR W DE Z",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "vent": {
+   "mot": "vent",
+   "aspect": "Y SOUFFLER PT NEG X SAISIR Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  }
+ },
+ "adjectifs": {
+  "ancien": {
+   "mot": "ancien",
+   "aspect": "Y ÊTRE VIEUX PT Y ÊTRE BEAU",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "anonyme": {
+   "mot": "anonyme",
+   "aspect": "X ÉCRIRE Y PT NEG X SIGNER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  "anxieux": {
+   "mot": "anxieux",
+   "aspect": "NEG Y ÊTRE GRAVE PT X S'INQUIÉTER DE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "asymptomatique": {
+   "mot": "asymptomatique",
+   "aspect": "X ÊTRE MALADE PT NEG Y SE VOIR",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "avare": {
+   "mot": "avare",
+   "aspect": "Z AVOIR BESOIN DE Y PT NEG X DONNER Y À Z",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "bas": {
+   "mot": "bas",
+   "aspect": "NEG X FAIRE UN EFFORT PT X ATTEINDRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "beau": {
+   "mot": "beau",
+   "aspect": "X VOIR Y DC X AIMER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "blasé": {
+   "mot": "blasé",
+   "aspect": "PERF (X EN AVOIR VU) DC X NEG SENTIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "bon marché": {
+   "mot": "bon marché",
+   "aspect": "Y COÛTER W PT NEG W ÊTRE BEAUCOUP",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "cher": {
+   "mot": "cher",
+   "aspect": "Y COÛTER W DC W ÊTRE BEAUCOUP",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "cisgenre": {
+   "mot": "cisgenre",
+   "aspect": "Z ASSIGNER X DE Y DC X S'IDENTIFIER COMME Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "compulsif": {
+   "mot": "compulsif",
+   "aspect": "NEG X VOULOIR FAIRE Y PT NEG X POUVOIR S'EMPÊCHER Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "cool": {
+   "mot": "cool",
+   "aspect": "NEG Y ÊTRE GRAVE DC NEG X S'INQUIÉTER DE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "courageux": {
+   "mot": "courageux",
+   "aspect": "X AVOIR PEUR DE Y PT X FAIRE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "courant": {
+   "mot": "courant",
+   "aspect": "Y COULER DC Y NEG SE CORROMPRE",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "dangereux": {
+   "mot": "dangereux",
+   "aspect": "X APPROCHER Y DC Y POUVOIR FAIRE DU MAL À X",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "difficile": {
+   "mot": "difficile",
+   "aspect": "X FAIRE PT NEG X AVOIR Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "douloureux": {
+   "mot": "douloureux",
+   "aspect": "X FAIRE Y DC X AVOIR MAL",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "débiteur": {
+   "mot": "débiteur",
+   "aspect": "X RECEVOIR Y DC X DEVOIR RENDRE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "délicieux": {
+   "mot": "délicieux",
+   "aspect": "X GOÛTER Y DC X AIMER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "en bonne santé": {
+   "mot": "en bonne santé",
+   "aspect": "NEG X ÊTRE MALADE DC NEG X SE VOIR",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "facile": {
+   "mot": "facile",
+   "aspect": "X FAIRE DC X AVOIR Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "fiable": {
+   "mot": "fiable",
+   "aspect": "Z DEVOIR FAIRE Y DC X SE FIER À Z",
+   "cellules": [
+    "Z"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "gratuit": {
+   "mot": "gratuit",
+   "aspect": "NEG Y COÛTER DC NEG X DEVOIR PAYER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "grave": {
+   "mot": "grave",
+   "aspect": "Y ÊTRE MAL DC Y ÊTRE IMPORTANT",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "généreux": {
+   "mot": "généreux",
+   "aspect": "Z AVOIR BESOIN DE Y DC X DONNER Y À Z",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "habituel": {
+   "mot": "habituel",
+   "aspect": "X FAIRE Y DC Y ÊTRE NORMAL",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "haut": {
+   "mot": "haut",
+   "aspect": "X FAIRE UN EFFORT DC X ATTEINDRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "immuable": {
+   "mot": "immuable",
+   "aspect": "X FAIRE À Y PT Y ÊTRE MÊME",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "immédiat": {
+   "mot": "immédiat",
+   "aspect": "NEG X ATTENDRE Y PT Y SE PASSER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "imparfait": {
+   "mot": "imparfait",
+   "aspect": "X TERMINER Y PT X POUVOIR AMÉLIORER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "important": {
+   "mot": "important",
+   "aspect": "Y ARRIVER DC X DEVOIR PENSER À Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "impossible": {
+   "mot": "impossible",
+   "aspect": "NEG Y SE PASSER DC NEG Y POUVOIR SE PASSER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "inconscient": {
+   "mot": "inconscient",
+   "aspect": "Y ÊTRE GRAVE PT NEG X S'INQUIÉTER DE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "inhabituel": {
+   "mot": "inhabituel",
+   "aspect": "X FAIRE Y PT NEG Y ÊTRE NORMAL",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "intact": {
+   "mot": "intact",
+   "aspect": "Z POUVOIR ATTEINDRE Y PT Y ENTIER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "intelligent": {
+   "mot": "intelligent",
+   "aspect": "Y ÊTRE DIFFICILE PT X COMPRENDRE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "interminable": {
+   "mot": "interminable",
+   "aspect": "Y ÊTRE LENT DC X NEG SUPPORTER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "inutile": {
+   "mot": "inutile",
+   "aspect": "X SE SERVIR DE Y PT NEG X AVOIR W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "irresponsable": {
+   "mot": "irresponsable",
+   "aspect": "X DEVOIR FAIRE Y PT NEG X FAIRE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "jaloux": {
+   "mot": "jaloux",
+   "aspect": "X AIMER Z DC NEG X VOULOIR PARTAGER Z",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "lassé": {
+   "mot": "lassé",
+   "aspect": "PERF (X RÉPÉTER Y) DC X NEG VOULOIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "masochiste": {
+   "mot": "masochiste",
+   "aspect": "X AVOIR MAL DC X AIMER",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "mesquin": {
+   "mot": "mesquin",
+   "aspect": "NEG Y ÊTRE IMPORTANT PT X PENSER À Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "monotone": {
+   "mot": "monotone",
+   "aspect": "Y ÊTRE UNIFORME DC X S'ENNUYER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "mort": {
+   "mot": "mort",
+   "aspect": "PERF (X VIVRE) PT NEG X VIVRE",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "méticuleux": {
+   "mot": "méticuleux",
+   "aspect": "Y ÊTRE DÉTAIL PT X FAIRE ATTENTION À Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "normal": {
+   "mot": "normal",
+   "aspect": "Y SE PRODUIRE PT NEG X RÉAGIR À Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "nouveau": {
+   "mot": "nouveau",
+   "aspect": "PERF (W SE PASSER) PT Y SE PASSER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "nécessaire": {
+   "mot": "nécessaire",
+   "aspect": "X AVOIR BESOIN Y DC X DEVOIR AVOIR Z",
+   "cellules": [
+    "Z"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "optimiste": {
+   "mot": "optimiste",
+   "aspect": "X POUVOIR ESPÉRER DC X ESPÉRER",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "parfait": {
+   "mot": "parfait",
+   "aspect": "X TERMINER Y DC NEG X POUVOIR AMÉLIORER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "patient": {
+   "mot": "patient",
+   "aspect": "Y ÊTRE LONG PT X SUPPORTER Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "pauvre": {
+   "mot": "pauvre",
+   "aspect": "Y ÊTRE NÉCESSAIRE PT NEG X AVOIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "possible": {
+   "mot": "possible",
+   "aspect": "NEG Y SE PASSER PT Y POUVOIR SE PASSER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "probable": {
+   "mot": "probable",
+   "aspect": "NEG Y SE PASSER PT Y DEVOIR SE PASSER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "prudent": {
+   "mot": "prudent",
+   "aspect": "Y ÊTRE DANGEREUX DC X ÊTRE ATTENTIF À Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "précaire": {
+   "mot": "précaire",
+   "aspect": "Y TENIR PT Y POUVOIR TOMBER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "précis": {
+   "mot": "précis",
+   "aspect": "X VISER Y DC X ATTEINDRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "radin": {
+   "mot": "radin",
+   "aspect": "NEG Y COÛTER PT NEG X VOULOIR DÉPENSER Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "riche": {
+   "mot": "riche",
+   "aspect": "Y ÊTRE CHER PT X AVOIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "récalcitrant": {
+   "mot": "récalcitrant",
+   "aspect": "X POUSSER Y PT Y NEG CÉDER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "satisfait": {
+   "mot": "satisfait",
+   "aspect": "X VOULOIR Y DC X AVOIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "soucieux": {
+   "mot": "soucieux",
+   "aspect": "Y ÊTRE GRAVE DC X S'INQUIÉTER DE Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "stable": {
+   "mot": "stable",
+   "aspect": "Y TENIR DC Y NEG POUVOIR TOMBER",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "stagnant": {
+   "mot": "stagnant",
+   "aspect": "Y NEG COULER DC Y SE CORROMPRE",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "symptomatique": {
+   "mot": "symptomatique",
+   "aspect": "X ÊTRE MALADE DC Y SE VOIR",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "sûr": {
+   "mot": "sûr",
+   "aspect": "Y ÊTRE POSSIBLE DC X SAVOIR Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "transgenre": {
+   "mot": "transgenre",
+   "aspect": "Z ASSIGNER X DE Y PT NEG X S'IDENTIFIER COMME Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "utile": {
+   "mot": "utile",
+   "aspect": "X SE SERVIR DE Y DC X AVOIR W",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "vacant": {
+   "mot": "vacant",
+   "aspect": "NEG Z OCCUPER Y DC X POUVOIR OCCUPER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "vieillot": {
+   "mot": "vieillot",
+   "aspect": "Y ÊTRE VIEUX DC NEG X VALORISER Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "vigilant": {
+   "mot": "vigilant",
+   "aspect": "Y NEG (ENCORE) ARRIVER PT X RESTER ATTENTIF",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "volontaire": {
+   "mot": "volontaire",
+   "aspect": "NEG X DEVOIR FAIRE PT X FAIRE",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "économe": {
+   "mot": "économe",
+   "aspect": "NEG X AVOIR BESOIN DE Y DC NEG X DÉPENSER Y",
+   "cellules": [
+    "X"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  "étrange": {
+   "mot": "étrange",
+   "aspect": "X VOIR Y PT NEG X COMPRENDRE Y",
+   "cellules": [
+    "Y"
+   ],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  }
+ },
+ "a_classer": [
+  {
+   "mot": "accident",
+   "aspect": "Y ÊTRE MAL DC NEG PERF (Y DEVOIR ARRIVER À X)",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "attentif",
+   "aspect": "NEG X VOULOIR MANQUER Y DC X ÉCOUTER Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "attentif",
+   "aspect": "NEG X VOULOIR MANQUER Y DC X REGARDER Y",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "avoir le droit",
+   "aspect": "X FAIRE Y DC NEG Z SANCTIONNER X",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "banal",
+   "aspect": "NEG DÉTAILS DIFFÉRENTS PT NEG HARMONIE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "besoin",
+   "aspect": "NEG X AVOIR Y DC X VOULOIR Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "boucle",
+   "aspect": "X AVANCER PT X REVENIR",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "chance",
+   "aspect": "NEG X FAIRE PT X AVOIR Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "conversation",
+   "aspect": "X SE PARLER DC X SE COMPRENDRE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "dents",
+   "aspect": "X AVOIR Y DC X POUVOIR MORDRE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "devenir",
+   "aspect": "PERF(NEG ÊTRE) PT ÊTRE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "dialogue",
+   "aspect": "X PARLER À Z DC Z RÉPONDRE À X",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "effet",
+   "aspect": "X FAIRE Y DC W SE PASSER",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "en vain",
+   "aspect": "X FAIRE Y PT NEG W SE PASSER",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "exquis",
+   "aspect": "DES DÉTAILS DIFFÉRENTS PT HARMONIE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "horizon",
+   "aspect": "X VOIR Y DC Y DEVOIR ARRIVER",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "identifier",
+   "aspect": "X REGARDER Y DC X CLASSER Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 4,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "identifier",
+   "aspect": "Y SE DISTINGUER DE W PT X UNIR Y ET W",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 4,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "identifier",
+   "aspect": "X SE RECONNAÎTRE DC X ÊTRE Y",
+   "cellules": [],
+   "aspect_n": 3,
+   "nb_aspects": 4,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "identifier",
+   "aspect": "Z AVOIR IDENTITÉ DC X TROUVER Z",
+   "cellules": [],
+   "aspect_n": 4,
+   "nb_aspects": 4,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "interdire",
+   "aspect": "VOULOIR PT NEG AVOIR LE DROIT",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "inégal",
+   "aspect": "X PARTAGER Y AVEC Z PT NEG X ÊTRE MÊME QUE Z",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "lent",
+   "aspect": "W PASSER PT NEG X AVANCER VERS Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "libre",
+   "aspect": "X VOULOIR FAIRE Y DC X POUVOIR FAIRE Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "main",
+   "aspect": "X AVOIR Y DC X POUVOIR FAIRE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "menacer",
+   "aspect": "X DIRE DC X ALLER FAIRE MAL À Z",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "menacer",
+   "aspect": "Y ÊTRE MAL DC Y POUVOIR ARRIVER",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "monologue",
+   "aspect": "X PARLER À Z DC NEG Z RÉPONDRE À X",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "mort naturelle",
+   "aspect": "NEG Y ÊTRE ACCIDENT PT X MOURIR DE Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "parallèle",
+   "aspect": "X SUIVRE Z PT X NEG REJOINDRE Z",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "paranoïaque",
+   "aspect": "NEG DANGER PT AVOIR PEUR",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "permettre",
+   "aspect": "VOULOIR DC AVOIR LE DROIT",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "problème",
+   "aspect": "X FAIRE Y PT NEG X POUVOIR CONTINUER Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "profondeur",
+   "aspect": "Z CACHER Y DC NEG X VOIR Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "psychosomatique",
+   "aspect": "NEG X ÊTRE MALADE PT X SE VOIR",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "responsable",
+   "aspect": "X DEVOIR FAIRE Y DC X FAIRE Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "responsable",
+   "aspect": "Y ÊTRE FAUTE DC X DEVOIR RÉPONDRE DE Y",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "résilience",
+   "aspect": "Y ÊTRE TRAUMATIQUE PT X SE RELEVER",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "se tromper",
+   "aspect": "X CROIRE Y PT NEG Y ÊTRE VRAI",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "solution",
+   "aspect": "Y ÊTRE PROBLÈME DC X POUVOIR RÉSOUDRE Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "surface",
+   "aspect": "Z NEG CACHER Y DC X VOIR Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X AVOIR Y DC X POUVOIR FAIRE W",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X PASSER DC X DONNER À Z",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X PASSER DC X PRENDRE À Z",
+   "cellules": [],
+   "aspect_n": 3,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X PASSER DC NEG X REVENIR",
+   "cellules": [],
+   "aspect_n": 4,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X PASSER DC Y CHANGER",
+   "cellules": [],
+   "aspect_n": 5,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "temps",
+   "aspect": "X AVOIR Y DC Y DEVOIR FAIRE",
+   "cellules": [],
+   "aspect_n": 6,
+   "nb_aspects": 6,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "verglas",
+   "aspect": "GLISSER DC Y POUVOIR FAIRE MAL",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "vulgaire",
+   "aspect": "DÉTAILS DIFFÉRENTS DC NEG HARMONIE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "égal",
+   "aspect": "X PARTAGER Y AVEC Z DC X ÊTRE MÊME QUE Z",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "élégant",
+   "aspect": "NEG DÉTAILS DIFFÉRENTS DC HARMONIE",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 1,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "éviter",
+   "aspect": "Y ÊTRE MAL DC NEG X FAIRE Y",
+   "cellules": [],
+   "aspect_n": 1,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  },
+  {
+   "mot": "éviter",
+   "aspect": "Y ÊTRE MAL PT NEG Y ARRIVER",
+   "cellules": [],
+   "aspect_n": 2,
+   "nb_aspects": 2,
+   "etat": "dictionnaire"
+  }
+ ]
+}

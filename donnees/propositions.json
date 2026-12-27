@@ -1,0 +1,103 @@
+{
+ "_etat": "à valider — proposé par Claude",
+ "noms": {
+  "argent": {
+   "genre": "m",
+   "verbe_usage": "DÉPENSER"
+  },
+  "astre": {
+   "genre": "m"
+  },
+  "bouton": {
+   "genre": "m",
+   "verbe_usage": "APPUYER SUR"
+  },
+  "cahier": {
+   "genre": "m",
+   "verbe_usage": "ÉCRIRE DANS"
+  },
+  "circonstance": {
+   "genre": "f"
+  },
+  "danger": {
+   "genre": "m"
+  },
+  "dilemme": {
+   "genre": "m"
+  },
+  "douleur": {
+   "genre": "f"
+  },
+  "erreur": {
+   "genre": "f"
+  },
+  "exercice": {
+   "genre": "m"
+  },
+  "gâteau": {
+   "genre": "m",
+   "verbe_usage": "MANGER"
+  },
+  "guerre": {
+   "genre": "f"
+  },
+  "impératif": {
+   "genre": "m"
+  },
+  "instrument": {
+   "genre": "m",
+   "verbe_usage": "UTILISER"
+  },
+  "jouet": {
+   "genre": "m",
+   "verbe_usage": "JOUER AVEC"
+  },
+  "langue": {
+   "genre": "f",
+   "verbe_usage": "PARLER"
+  },
+  "mer": {
+   "genre": "f"
+  },
+  "mot": {
+   "genre": "m",
+   "verbe_usage": "DIRE"
+  },
+  "nourriture": {
+   "genre": "f",
+   "verbe_usage": "MANGER"
+  },
+  "occasion": {
+   "genre": "f"
+  },
+  "opinion": {
+   "genre": "f"
+  },
+  "opportunité": {
+   "genre": "f"
+  },
+  "pomme": {
+   "genre": "f",
+   "verbe_usage": "MANGER"
+  },
+  "porte": {
+   "genre": "f",
+   "verbe_usage": "PASSER PAR"
+  },
+  "preuve": {
+   "genre": "f",
+   "verbe_usage": "MONTRER"
+  },
+  "prix": {
+   "genre": "m",
+   "verbe_usage": "PAYER"
+  },
+  "test": {
+   "genre": "m"
+  },
+  "vent": {
+   "genre": "m"
+  }
+ },
+ "adjectifs": {}
+}
