@@ -184,9 +184,8 @@
       let corps = `<div class="algo-reponse algo-reponse--${e4.reponse === 'OUI' ? 'oui' : e4.reponse === 'NON' ? 'non' : 'nsp'}">${esc(e4.reponse)}</div>`;
       if (e4.chemin && e4.chemin.length) {
         const fin = e4.chemin[e4.chemin.length - 1];
-        const B = fin.aspect ? fin.aspect.split(/ (?:DC|PT) /)[1] : null;
         corps += `<p>Chemin : ${esc(r.nom)} → ` + e4.chemin.map(h => lienMot(h.terme, h.terme.replace(' (NOM)', '').toLowerCase())).join(' → ')
-          + (B ? ` → ${formule(B, [L])}` : ' → <span class="algo-acompleter">à compléter</span>') + `</p>`;
+          + (fin.aspect ? ` → ${formule(fin.aspect, [L])}` : ' → <span class="algo-acompleter">à compléter</span>') + `</p>`;
       }
       if (e4.reponse === 'OUI' && e4.communs) corps += `<p>Terme commun : ` + e4.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif.toUpperCase())}, étage ${m.etageNom} dans celle de ${esc(NOM)}${m.parHeritage ? ', par l’héritage' : ''})`).join(' ; ') + '.</p>';
       else if (e4.reponse === 'OUI') corps += `<p>${esc(e4.raison)}.</p>`;
