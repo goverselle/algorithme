@@ -4,8 +4,8 @@ Site « algorithme » : nom + adjectif → aspect fils (TBS).
 Blueprint Flask monté sur /algorithme. Il sert les pages du dossier site/ et
 une petite API :
 
-- les mots viennent du dictionnaire en ligne (lecture seule), relu toutes les
-  heures (et sur demande) ;
+- les mots viennent du dictionnaire sur GitHub (lecture seule), relu à chaque
+  ouverture de la page ;
 - la liste de départ et la table de conjugaison sont dans donnees/ ;
 - ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
@@ -33,7 +33,6 @@ DICO_URL = os.environ.get(
     "https://raw.githubusercontent.com/goverselle/dictionnaryTBS/main/data/dictionnaire.json")
 STORE = os.environ.get("ALGO_STORE", os.path.join(os.path.dirname(RACINE), "algorithme_store.json"))
 CACHE = os.environ.get("ALGO_CACHE", os.path.join(os.path.dirname(RACINE), "algorithme_dico_cache.json"))
-SYNC_S = 3600          # relecture du dictionnaire : toutes les heures
 
 algorithme = Blueprint("algorithme", __name__, url_prefix="/algorithme")
 _verrou = threading.Lock()
@@ -65,23 +64,24 @@ def _store():
 
 # ---------------------------------------------------------------- dictionnaire
 
-def dictionnaire(forcer=False):
-    """Le dictionnaire, relu en ligne si le cache a plus d'une heure."""
+def dictionnaire():
+    """Le dictionnaire, relu sur GitHub à chaque ouverture de la page.
+    Le paramètre t contourne le cache de GitHub (5 min) : on a toujours la
+    dernière version poussée. Hors ligne, on garde la dernière copie lue."""
     with _verrou:
-        cache = _lire(CACHE, None)
-        if cache and not forcer and time.time() - cache.get("lu", 0) < SYNC_S:
-            return cache
         try:
-            with urllib.request.urlopen(DICO_URL, timeout=20) as r:
+            url = f"{DICO_URL}?t={int(time.time())}"
+            with urllib.request.urlopen(url, timeout=20) as r:
                 entrees = json.loads(r.read().decode("utf-8"))
             cache = {"lu": time.time(), "entrees": entrees, "erreur": None}
             _ecrire(CACHE, cache)
-        except Exception as ex:          # hors ligne : on garde la dernière copie
+            return cache
+        except Exception as ex:
+            cache = _lire(CACHE, None)
             if cache:
                 cache["erreur"] = str(ex)
                 return cache
             return {"lu": 0, "entrees": [], "erreur": str(ex)}
-        return cache
 
 
 # ---------------------------------------------------------------- droits
@@ -119,7 +119,7 @@ def deconnexion():
 
 @algorithme.get("/api/donnees")
 def donnees():
-    d = dictionnaire(forcer=request.args.get("sync") == "1")
+    d = dictionnaire()
     return jsonify({
         "dictionnaire": d["entrees"], "lu": d["lu"], "erreur": d.get("erreur"),
         "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),

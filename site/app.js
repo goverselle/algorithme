@@ -25,19 +25,17 @@
   }
 
   // ------------------------------------------------------------ données
-  async function charger(sync) {
-    D = await api('/api/donnees' + (sync ? '?sync=1' : ''));
+  async function charger() {
+    D = await api('/api/donnees');
     index = Object.fromEntries(D.dictionnaire.map(e => [e.headword, e]));
     const vus = new Set(); liste = [];
     const ajouter = (nom, adjectif) => { const s = { nom: nom || '', adjectif }; if (!vus.has(cle(s))) { vus.add(cle(s)); liste.push(s); } };
     for (const [n, a] of (D.depart.syntagmes || [])) ajouter(n, a);
     for (const s of Object.values(D.store.syntagmes || {})) ajouter(s.nom, s.adjectif);
     for (const s of liste) s.calcul = window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, D.depart.reglages);
-    const quand = D.lu ? new Date(D.lu * 1000).toLocaleString('fr-FR') : '—';
-    $('etat').innerHTML = `Dictionnaire : ${D.dictionnaire.length} entrées, lu le ${esc(quand)}`
-      + (D.erreur ? ` <span class="err">(copie de secours : ${esc(D.erreur)})</span>` : '')
-      + ` · <button class="lien" id="sync">Synchroniser</button>`;
-    $('sync').onclick = () => charger(true).then(afficherListe);
+    const quand = D.lu ? new Date(D.lu * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—';
+    $('etat').innerHTML = `Dictionnaire : ${D.dictionnaire.length} entrées, synchronisé à ${esc(quand)}`
+      + (D.erreur ? ` <span class="err">(GitHub injoignable, dernière copie : ${esc(D.erreur)})</span>` : '');
     $('connexion').hidden = D.connectee;
   }
 
