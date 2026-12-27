@@ -169,6 +169,7 @@
   const genreNom = nom => ((D.formes.genres || {})[(nom || '').toLowerCase()]) || 'm';
   const fem = adj => ((D.formes.feminins || {})[adj]) || (/e$/.test(adj) ? adj : /eux$/.test(adj) ? adj.replace(/x$/, 'se') : /f$/.test(adj) ? adj.replace(/f$/, 've') : /(el|en|on)$/.test(adj) ? adj + adj.slice(-1) + 'e' : /er$/.test(adj) ? adj.replace(/er$/, 'ère') : adj + 'e');
   const un = nom => (genreNom(nom) === 'f' ? 'une' : 'un');
+  const defini = nom => (/^[aeiouyhéèêâîôû]/i.test(nom) ? 'l’' : genreNom(nom) === 'f' ? 'la ' : 'le ');
   function titre4(r) {
     if (!r.nom) return `« Un ${r.adjectif} » : la cellule est remplie par l’article`;
     const f = genreNom(r.nom) === 'f';
@@ -220,7 +221,7 @@
         out.push(`<p>Ce qu’est ${un(r.nom)} ${lienMot(r.nom)} :</p><p>${surligner(formule(e4.nom.aspect, [], [], e4.nom.cellules), terme)}</p>`);
       }
       out.push(e4.reponse === 'OUI'
-        ? `<p>Ils se rencontrent sur <span class="algo-commun">${esc(terme)}</span>. Donc ${esc(L)} = ${lienMot(r.nom)}.</p>`
+        ? `<p>Le terme commun <span class="algo-commun">${esc(terme)}</span> indique que, si ${esc(L)} est ${defini(r.nom)}${lienMot(r.nom)}, ${genreNom(r.nom) === 'f' ? 'elle' : 'il'} peut bien être le ${esc(L)} de <span class="algo-commun">${esc(terme)}</span> dans ${lienMot(adj)} : cela coïncide.</p>`
         : `<p>Ils ne se rencontrent pas. ${formule(L, [L])} reste ouvert.</p>`);
     } else out.push(`<p>Pas de nom : l’article remplit la cellule.</p>`);
     if (e4.reponse !== 'OUI') out.push(x.decide
