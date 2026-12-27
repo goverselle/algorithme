@@ -90,7 +90,8 @@
   "preuve": "f",
   "prix": "m",
   "test": "m",
-  "vent": "m"
+  "vent": "m",
+  "homme": "m"
  },
  "feminins": {
   "blanc": "blanche",

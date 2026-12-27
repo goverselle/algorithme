@@ -62,3 +62,18 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
   .app--algo .content { padding: 1.2rem 16px 3rem; }
   .algo-comprehension { font-size: 0.95rem; }
 }
+
+/* Étapes */
+.algo-etape-bloc { margin-top: 1.2rem; }
+.algo-etape-bloc .aspect-num { display: inline-block; }
+.algo-etape-corps { padding: 0.7rem 1rem; font-size: 0.8rem; }
+.algo-etape-corps p { margin: 0.35rem 0; }
+.algo-etape-corps .formula { display: inline; margin: 0; }
+.algo-stop .algo-etape-corps { border-left-color: #c99a2e; }
+.algo-reponse { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.1em; }
+.algo-reponse--oui { color: #2a7a2a; }
+.algo-reponse--non { color: #cc3333; }
+.algo-reponse--nsp { color: #9a6f12; }
+.algo-generaux, .algo-decide { color: var(--fg-dim); font-size: 0.7rem; }
+.algo-decide { color: var(--cell-1, #9b6fd6); font-weight: 700; }
+.algo-etape-corps .algo-comprehension { font-size: 1.1rem; margin: 0; }

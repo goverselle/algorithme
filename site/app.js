@@ -87,8 +87,11 @@
     return enCours;
   }
 
+  const decisions = s => ((D.store.decisions || {})[cle(s)] || {}).cellules || {};
+  const calc = s => window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, D.depart.reglages, decisions(s));
+
   function recalculer() {
-    for (const s of liste) s.calcul = window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, D.depart.reglages);
+    for (const s of liste) s.calcul = calc(s);
     if (!$('detail').hidden && courant >= 0) afficher(courant); else afficherListe();
   }
 
@@ -96,18 +99,19 @@
   async function chargerSite() {
     D = await api('/api/donnees');
     const vus = new Set(), avant = liste; liste = [];
-    const ajouter = (nom, adjectif) => { const s = { nom: nom || '', adjectif }; if (!vus.has(cle(s))) { vus.add(cle(s)); liste.push(s); } };
-    for (const [n, a] of (D.depart.syntagmes || [])) ajouter(n, a);
+    const ajouter = (nom, adjectif, attendu) => { const s = { nom: nom || '', adjectif, attendu }; if (!vus.has(cle(s))) { vus.add(cle(s)); liste.push(s); } };
+    for (const [n, a, att] of (D.depart.syntagmes || [])) ajouter(n, a, att);
     for (const s of Object.values(D.store.syntagmes || {})) ajouter(s.nom, s.adjectif);
     if (!liste.length) liste = avant;
-    for (const s of liste) s.calcul = window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, D.depart.reglages);
+    for (const s of liste) s.calcul = calc(s);
     $('connexion').hidden = D.connectee;
   }
 
   // Les aspects lus par le calcul : l'avis enregistré les garde, pour voir s'ils ont changé
   function aspectsDe(s) {
-    const e1 = s.calcul && s.calcul.etapes[0];
-    return e1 && e1.ok ? { adjectif: e1.adj.aspect, nom: e1.nom ? e1.nom.aspect : '' } : null;
+    const C = s.calcul; if (!C || !C.e1 || !C.e1.ok) return null;
+    const n = s.nom && index[s.nom.toUpperCase()], a = n && (n.signification.interne || [])[0];
+    return { adjectif: C.e1.adj.aspect, nom: a ? a.aspect.replace(/\*/g, '') : '' };
   }
   function aspectChange(s) {
     const n = D.store.notes[cle(s)], a = aspectsDe(s);
@@ -126,7 +130,7 @@
       `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div><ul>` +
       groupes[adj].map(i => {
         const s = liste[i], note = D.store.notes[cle(s)];
-        const ac = s.calcul && s.calcul.arret ? '<span class="algo-badge algo-badge--acompleter">à compléter</span>' : '';
+        const ac = s.calcul && (s.calcul.arret || s.calcul.resultats.some(r => r.arret)) ? '<span class="algo-badge algo-badge--acompleter">à compléter</span>' : '';
         let av = '';
         if (note && note.avis) {
           const k = note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir';
@@ -139,48 +143,49 @@
   }
 
   // ------------------------------------------------------------ écran 2
-  function calculHTML(r) {
-    const C = r.calcul, out = [], et = h => `<div class="algo-etape">${h}</div>`;
-    const e1 = C.etapes[0];
-    if (!e1.ok) return et(`<span class="algo-arret">Étape 1 — lire les deux aspects : le calcul s’arrête ici. ${esc(e1.manque.join(' ; '))} → à compléter.</span>`);
-    out.push(et(`${lienMot(r.adjectif)} <span class="cat-badge">adjectif</span> : ${formule(e1.adj.aspect, e1.adj.cellules)}`));
-    out.push(e1.nom ? et(`${lienMot(r.nom)} <span class="cat-badge">nom</span> : ${formule(e1.nom.aspect, [], [], e1.nom.cellules)}`)
-      : et('pas de nom : la cellule est remplie par l’article « un »'));
-    const e2 = C.etapes[1];
-    if (!e2.ok) { out.push(et(`<span class="algo-arret">Étape 2 — cellule ouverte : le calcul s’arrête ici. ${esc(e2.manque.join(' ; '))} → à compléter.</span>`)); return out.join(''); }
+  // Une étape = un bloc ; les cellules : pointillés (ouverte), plein (remplie)
+  const bloc = (n, titre, corps, cls) => `<div class="aspect-group algo-etape-bloc ${cls || ''}"><div class="aspect-num">${n}. ${titre}</div><div class="aspect algo-etape-corps">${corps}</div></div>`;
+
+  function etapesHTML(r) {
+    const C = r.calcul, out = [], ADJ = r.adjectif.toUpperCase(), NOM = r.nom ? r.nom.toUpperCase() : '';
+    if (!C.e1.ok) return bloc(1, 'L’adjectif', `<span class="algo-arret">Le calcul s’arrête ici : ${esc(C.e1.manque.join(' ; '))}.</span>`, 'algo-stop');
+    out.push(bloc(1, 'L’adjectif', `${lienMot(r.adjectif)} <span class="cat-badge">adjectif</span> : ${formule(C.e1.adj.aspect, C.e1.adj.cellules)}`));
+    if (!C.e2.ok) return out.concat(bloc(2, 'La cellule ouverte', `<span class="algo-arret">Le calcul s’arrête ici : ${esc(C.e2.manque.join(' ; '))}.</span>`, 'algo-stop')).join('');
     for (const x of C.resultats) {
-      if (C.resultats.length > 1) out.push(`<div class="algo-sep">Cellule ${esc(x.cellule)}</div>`);
-      out.push(et(`${formule(x.cellule, [x.cellule])} = <span class="cell cell--nom cell-1">${esc(r.nom || 'un')}</span>`));
-      out.push(et(esc(x.verbe.texte)));
-      out.push(et(`<span class="algo-resultat">Résultat : ${formule(x.fils, [], [(r.nom || 'un').toUpperCase()])}</span>`));
+      const L = x.cellule, rempli = !!x.e4;
+      out.push(bloc(2, 'La cellule ouverte', `${formule(L, [L])}, celui qui est ${esc(r.adjectif)}.`));
+      const e3 = x.e3;
+      let corps = `<div class="algo-reponse algo-reponse--${e3.reponse === 'OUI' ? 'oui' : e3.reponse === 'NON' ? 'non' : 'nsp'}">${esc(e3.reponse)}</div>`;
+      if (e3.reponse === 'OUI' && e3.communs) corps += `<p>Terme commun : ` + e3.communs.map(m => `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(ADJ)}, étage ${m.etageNom} dans celle de ${esc(NOM)})`).join(' ; ') + '.</p>';
+      else if (e3.reponse === 'OUI') corps += `<p>${esc(e3.raison)}.</p>`;
+      else {
+        corps += `<p>${esc(e3.raison.charAt(0).toUpperCase() + e3.raison.slice(1))}.</p>`;
+        if (e3.manque && e3.manque.length) corps += `<p>Entrées qui manquent : ${e3.manque.map(m => lienMot(m)).join(', ')}.</p>`;
+        corps += `<p class="algo-generaux">Termes trop généraux, non comptés : ${esc(((D.depart.reglages || {}).generaux || []).join(', '))}.</p>`;
+        corps += x.decide ? `<p class="algo-decide">Décidé par Lily : il convient. <button class="filter-btn" data-annuler="${esc(L)}">annuler</button></p>`
+          : `<p>${formule(L, [L])} reste en pointillés, le calcul s’arrête ici.</p><button class="btn-pill btn-pill--mint" data-decider="${esc(L)}">Je décide : il convient</button> <span class="algo-msg" id="decider-msg"></span>`;
+      }
+      out.push(bloc(3, `« ${esc(r.nom || 'un')} » convient-il pour ${esc(L)} ?`, corps, x.arret ? 'algo-stop' : ''));
+      if (!rempli) continue;
+      out.push(bloc(4, 'On remplit', `${formule(L, [], [], [L])} = <span class="cell cell--nom cell-1">${esc(r.nom || 'un')}</span>` + (x.decide ? ' <span class="algo-msg">(décidé par Lily)</span>' : '')));
+      out.push(bloc(5, 'Le verbe', esc(x.e5.texte) + '.'));
+      out.push(bloc(6, 'Le résultat', `<span class="algo-resultat">${formule(x.e6, [], [NOM || 'UN'])}</span>`));
+      out.push(bloc(7, 'La compréhension', x.e7.ok ? `<p class="algo-comprehension">${esc(x.e7.phrase)}</p>`
+        : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(x.e7.manque.join(' ; '))}.</p>`));
     }
     return out.join('');
   }
 
-  function pourquoiHTML(r) {
-    const C = r.calcul;
-    if (C.arret) return `<p>On ne peut pas encore le savoir : ${esc(C.etapes[C.arret - 1].manque.join(' ; '))}.</p>`;
-    return C.resultats.map(x => {
-      const c = x.comparaison, t = C.resultats.length > 1 ? `<b>Cellule ${esc(x.cellule)} :</b> ` : '';
-      if (c.statut === 'sans nom') return `<p>${t}Pas de nom à comparer : l’article remplit la cellule.</p>`;
-      if (c.statut === 'terme commun') return `<p>${t}Terme commun : ` + c.communs.map(m =>
-        `${lienMot(m.terme)} (étage ${m.etageAdj} dans la pyramide de ${esc(r.adjectif)}, étage ${m.etageNom} dans celle de ${esc(r.nom)})`).join(' ; ') + '.</p>';
-      if (c.statut === 'pas de terme commun') return `<p>${t}Pas de terme commun : l’adjectif apporte quelque chose de nouveau au nom.</p>`;
-      return `<p>${t}À compléter : il manque l’aspect de ${c.manque.map(m => lienMot(m)).join(', ')} pour le savoir.</p>`;
-    }).join('');
-  }
-
   function afficher(i) {
     courant = (i + liste.length) % liste.length;
-    const r = liste[courant], C = r.calcul;
+    const r = liste[courant];
     $('liste').hidden = true; $('detail').hidden = false;
     $('titre').textContent = libelle(r);
-    $('comprehension').innerHTML = C.arret
-      ? `<p class="algo-pasdephrase">Pas de phrase : le calcul s’arrête à l’étape ${C.arret}.</p>`
-      : C.resultats.map(x => x.phrase.ok ? `<p>${esc(x.phrase.phrase)}</p>`
-        : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(x.phrase.manque.join(' ; '))}.</p>`).join('');
-    $('calcul').innerHTML = calculHTML(r);
-    $('pourquoi').innerHTML = pourquoiHTML(r);
+    // L'aspect vient du dictionnaire ; s'il diffère de celui attendu, prévenir
+    const att = r.attendu && r.attendu.adjectif, lu = r.calcul.e1 && r.calcul.e1.ok && r.calcul.e1.adj.aspect;
+    $('alerte-aspect').hidden = !(att && lu && att !== lu);
+    $('alerte-aspect').innerHTML = `L’aspect de ${esc(r.adjectif.toUpperCase())} dans le dictionnaire (${esc(lu || '')}) n’est pas celui de la consigne (${esc(att || '')}) : c’est celui du dictionnaire qui est utilisé.`;
+    $('etapes').innerHTML = etapesHTML(r);
     const note = D.store.notes[cle(r)] || {};
     document.querySelectorAll('input[name=avis]').forEach(x => { x.checked = x.value === note.avis; });
     $('commentaire').value = note.commentaire || '';
@@ -189,6 +194,19 @@
     $('avis-alerte').textContent = 'À revoir : l’aspect a changé depuis cet avis.';
     if (location.hash.slice(1) !== encodeURIComponent(cle(r))) history.replaceState(null, '', location.search + '#' + encodeURIComponent(cle(r)));
   }
+
+  // « Je décide : il convient » (et annuler)
+  $('etapes') && document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-decider],[data-annuler]'); if (!b) return;
+    const r = liste[courant], L = b.dataset.decider || b.dataset.annuler, oui = !!b.dataset.decider;
+    try {
+      const j = await api('/api/decision', { cle: cle(r), cellule: L, convient: oui });
+      D.store.decisions = D.store.decisions || {}; D.store.decisions[cle(r)] = j;
+      r.calcul = calc(r); afficher(courant);
+    } catch (err) {
+      const m = $('decider-msg'); if (m) m.textContent = err.code === 401 || err.code === 403 ? 'Il faut le mot de passe (en bas de la page).' : err.message;
+    }
+  });
 
   function ouvrir(i) {
     afficher(i);

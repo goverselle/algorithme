@@ -57,7 +57,7 @@ def _ecrire(chemin, donnees):
 
 def _store():
     s = _lire(STORE, {})
-    for k in ("syntagmes", "notes"):
+    for k in ("syntagmes", "notes", "decisions"):
         s.setdefault(k, {})
     return s
 
@@ -172,6 +172,25 @@ def syntagme():
         s["syntagmes"][f"{nom}+{adj}"] = {"nom": nom, "adjectif": adj, "quand": time.strftime("%Y-%m-%d %H:%M")}
     _modifier(f)
     return jsonify({"ok": True})
+
+
+@algorithme.post("/api/decision")
+def decision():
+    """« Je décide : il convient » pour une cellule (ou annulation)."""
+    if (r := _exige()):
+        return r
+    b = request.get_json(silent=True) or {}
+    cle, cel = str(b.get("cle", ""))[:130], str(b.get("cellule", ""))[:3]
+    if not cle or cel not in ("X", "Y", "Z", "W"):
+        return jsonify({"erreur": "syntagme et cellule requis"}), 400
+
+    def f(s):
+        d = s["decisions"].setdefault(cle, {"cellules": {}})
+        if b.get("convient"):
+            d["cellules"][cel] = {"par": "Lily", "quand": time.strftime("%Y-%m-%d %H:%M")}
+        else:
+            d["cellules"].pop(cel, None)
+    return jsonify(_modifier(f)["decisions"][cle])
 
 
 @algorithme.post("/api/note")

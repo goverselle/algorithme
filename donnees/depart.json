@@ -1,24 +1,11 @@
 {
  "syntagmes": [
   [
-   "",
-   "courageux"
-  ],
-  [
-   "soldat",
-   "courageux"
-  ],
-  [
-   "gâteau",
-   "délicieux"
-  ],
-  [
-   "jouet",
-   "dangereux"
-  ],
-  [
-   "instrument",
-   "utile"
+   "homme",
+   "courageux",
+   {
+    "adjectif": "X AVOIR PEUR DE Y PT X FAIRE Y"
+   }
   ]
  ],
  "reglages": {

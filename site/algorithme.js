@@ -2,15 +2,14 @@
 // Un seul fichier, une fonction par étape. L'interface (app.js) ne fait qu'afficher.
 // Navigateur et Node.
 //
-//   etape1_lire        les deux aspects, tels que dans le dictionnaire
-//   etape2_cellule     la cellule ouverte de l'adjectif
-//   etape3_pyramides   la pyramide de chaque mot, déduite du dictionnaire
-//   etape4_comparer    le terme commun aux deux pyramides
-//   etape5_remplir     la cellule reçoit le nom
-//   etape6_verbe       FAIRE devient le verbe fourni par le nom
-//   etape7_fils        l'aspect fils
-//   etape8_phrase      la phrase de compréhension (table de conjugaison)
-//   calculer           enchaîne les étapes et dit où le calcul s'arrête
+//   etape1_adjectif      l'aspect de l'adjectif, tel que dans le dictionnaire
+//   etape2_cellule       la cellule ouverte de l'adjectif
+//   etape3_convient      le nom convient-il ? OUI / NON / ON NE SAIT PAS (pyramides)
+//   etape4_remplir       la cellule reçoit le nom
+//   etape5_verbe         FAIRE devient le verbe propre du nom, ou reste
+//   etape6_resultat      l'aspect fils
+//   etape7_comprehension la phrase de compréhension (table de conjugaison)
+//   calculer             enchaîne les étapes et dit où le calcul s'arrête
 
 // Du nom + adjectif à l'aspect « fils ». Fonctionne dans le navigateur et avec Node.
 function termes(aspect) {                       // coupe l'aspect en A, connecteur, B
@@ -183,73 +182,66 @@ function comparer(pAdj, celluleAdj, pNom, celluleNom, generaux) {
 
 const GENERAUX = ['ÊTRE', 'FAIRE', 'POUVOIR', 'DEVOIR'];
 
-function premierAspect(index, mot) {
+function lireEntree(index, mot) {             // { mot, aspect, cellules } ou une raison
   const e = index[(mot || '').toUpperCase()];
-  return e ? { entree: e, aspect: (e.signification.interne || [])[0] } : null;
+  if (!e) return { mot, absent: `l’entrée ${String(mot).toUpperCase()} n’existe pas dans le dictionnaire` };
+  const a = (e.signification.interne || [])[0];
+  if (!a) return { mot, absent: `l’entrée ${String(mot).toUpperCase()} n’a pas d’aspect` };
+  return { mot, aspect: a.aspect.replace(/\*/g, ''), cellules: (a.cellules || []).filter(c => c !== 'BLOC') };
 }
 
-// Étape 1 : lire les deux aspects
-function etape1_lire(nom, adj, index) {
-  const A = premierAspect(index, adj);
-  if (!A) return { ok: false, manque: [`« ${adj} » n'est pas dans le dictionnaire`] };
-  if (!A.aspect) return { ok: false, selection: true, manque: [`« ${adj} » n'a pas d'aspect`] };
-  if (!nom) return { ok: true, adj: { mot: adj, aspect: A.aspect.aspect.replace(/\*/g, ''), cellules: A.aspect.cellules || [] }, nom: null };
-  const N = premierAspect(index, nom);
-  if (!N) return { ok: false, manque: [`« ${nom} » n'est pas dans le dictionnaire`] };
-  if (!N.aspect) return { ok: false, manque: [`« ${nom} » n'a pas d'aspect`] };
-  return { ok: true,
-    adj: { mot: adj, aspect: A.aspect.aspect.replace(/\*/g, ''), cellules: A.aspect.cellules || [] },
-    nom: { mot: nom, aspect: N.aspect.aspect.replace(/\*/g, ''), cellules: N.aspect.cellules || [] } };
+// Étape 1 : l'aspect de l'adjectif
+function etape1_adjectif(adj, index) {
+  const a = lireEntree(index, adj);
+  return a.absent ? { ok: false, manque: [a.absent] } : { ok: true, adj: a };
 }
 
-// Étape 2 : la cellule ouverte de l'adjectif (celle du dictionnaire)
-function etape2_cellule(lu) {
-  const c = lu.adj.cellules.filter(x => x !== 'BLOC');
-  return c.length ? { ok: true, cellules: c } : { ok: false, manque: [`la cellule de « ${lu.adj.mot} » n'est pas indiquée`] };
+// Étape 2 : la cellule ouverte (celle que le dictionnaire indique)
+function etape2_cellule(adj) {
+  return adj.cellules.length ? { ok: true, cellules: adj.cellules }
+    : { ok: false, manque: [`la cellule de ${adj.mot.toUpperCase()} n’est pas indiquée dans le dictionnaire`] };
 }
 
-// Étape 3 : les pyramides
-function etape3_pyramides(lu, index, reglages) {
+// Étape 3 : le nom convient-il pour la cellule ? Terme commun aux deux pyramides,
+// portant sur la cellule (termes trop généraux exclus).
+function etape3_convient(nom, adj, cellule, index, reglages) {
+  if (!nom) return { reponse: 'OUI', raison: 'pas de nom : l’article remplit la cellule' };
+  const n = lireEntree(index, nom);
+  if (n.absent) return { reponse: 'ON NE SAIT PAS', raison: n.absent, manque: [nom.toUpperCase()] };
+  if (!n.cellules.length) return { reponse: 'ON NE SAIT PAS', raison: `la cellule de ${nom.toUpperCase()} n’est pas indiquée`, manque: [] };
   const R = { primitives: (reglages && reglages.primitives) || [] };
-  return { ok: true, adj: pyramide(lu.adj.mot.toUpperCase(), index, R), nom: lu.nom ? pyramide(lu.nom.mot.toUpperCase(), index, R) : null };
+  const pAdj = pyramide(adj.mot.toUpperCase(), index, R), pNom = pyramide(nom.toUpperCase(), index, R);
+  const c = comparer(pAdj, cellule, pNom, n.cellules[0], (reglages && reglages.generaux) || GENERAUX);
+  if (c.statut === 'terme commun') return { reponse: 'OUI', communs: c.communs, nom: n };
+  if (c.statut === 'pas de terme commun') return { reponse: 'NON', raison: 'aucun terme commun, et les deux pyramides sont complètes', nom: n };
+  return { reponse: 'ON NE SAIT PAS', raison: 'des entrées n’ont pas d’aspect', manque: c.manque, nom: n };
 }
 
-// Étape 4 : le terme commun (cellule de l'adjectif / cellule du nom)
-function etape4_comparer(lu, cellule, pyr, reglages) {
-  if (!lu.nom) return { statut: 'sans nom', texte: 'pas de nom : la cellule est remplie par l’article' };
-  const cNom = lu.nom.cellules.filter(x => x !== 'BLOC')[0];
-  if (!cNom) return { statut: 'à compléter', manque: [`la cellule de « ${lu.nom.mot} »`] };
-  return comparer(pyr.adj, cellule, pyr.nom, cNom, (reglages && reglages.generaux) || GENERAUX);
+// Étape 4 : remplir la cellule
+function etape4_remplir(nom, cellule) {
+  return { cellule, par: nom || 'un' };
 }
 
-// Étape 5 : remplir la cellule
-function etape5_remplir(lu, cellule) {
-  return { cellule, par: lu.nom ? lu.nom.mot : 'l’article (un)' };
-}
-
-// Étape 6 : FAIRE devient le verbe que le nom fournit (dans le conséquent de son aspect)
-function etape6_verbe(lu, cellule) {
-  if (!/(^| )X FAIRE Y( |$)/.test(lu.adj.aspect.replace(/NEG /g, ''))) return { change: false, texte: 'pas de FAIRE à préciser' };
-  if (!lu.nom) return { change: false, texte: 'FAIRE reste (pas de nom)' };
-  const cNom = lu.nom.cellules.filter(x => x !== 'BLOC')[0];
-  const B = propositions(lu.nom.aspect)[1] || '';
+// Étape 5 : FAIRE devient le verbe que le nom fournit (conséquent de son aspect), sinon reste
+function etape5_verbe(nom, adj, cellule, index) {
+  if (!/(^| )X FAIRE Y( |$)/.test(adj.aspect.replace(/NEG /g, ''))) return { change: false, texte: 'pas de FAIRE à préciser' };
+  if (!nom) return { change: false, texte: 'pas de nom : FAIRE reste' };
+  const n = lireEntree(index, nom);
+  if (n.absent) return { change: false, texte: `${nom.toUpperCase()} n’a pas d’aspect dans le dictionnaire, donc pas de verbe propre : FAIRE reste` };
+  const cNom = n.cellules[0];
+  const B = propositions(n.aspect)[1] || '';
   const m = B.match(/^([XYZW]) (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?(.*)$/);
-  if (!m) return { change: false, texte: 'FAIRE reste' };
-  if (cellule === 'X' && m[1] === cNom) { const v = m[2].replace(/ Y$/, ''); return { change: true, verbe_propre: v + ' Y', verbe: v, texte: `FAIRE devient ${v}` }; }
-  if (cellule === 'Y' && new RegExp(' ' + cNom + '$').test(m[2])) { const v = m[2].replace(/ [XYZW]$/, ''); return { change: true, verbe_usage: v, verbe: v, texte: `FAIRE devient ${v}` }; }
-  return { change: false, texte: 'FAIRE reste : le nom ne fournit pas de verbe' };
+  if (m && cellule === 'X' && m[1] === cNom) { const v = m[2].replace(/ Y$/, ''); return { change: true, verbe_propre: v + ' Y', verbe: v, texte: `${nom.toUpperCase()} a un verbe propre : FAIRE devient ${v}` }; }
+  if (m && cellule === 'Y' && new RegExp(' ' + cNom + '$').test(m[2])) { const v = m[2].replace(/ [XYZW]$/, ''); return { change: true, verbe_usage: v, verbe: v, texte: `${nom.toUpperCase()} fournit un verbe : FAIRE devient ${v}` }; }
+  return { change: false, texte: `${nom.toUpperCase()} n’a pas de verbe propre : FAIRE reste` };
 }
 
-// Étape 7 : l'aspect fils (fonction fils d'origine)
-function etape7_fils(lu, cellule, verbe) {
-  const nom = { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage };
-  const mot = lu.nom ? lu.nom.mot : 'UN';
-  return fils({ aspect: lu.adj.aspect }, mot, nom, cellule);
+// Étape 6 : l'aspect fils (fonction fils d'origine)
+function etape6_resultat(nom, adj, cellule, verbe) {
+  return fils({ aspect: adj.aspect }, nom || 'UN', { verbe_propre: verbe.verbe_propre, verbe_usage: verbe.verbe_usage }, cellule);
 }
 
-// Étape 8 : la phrase de compréhension. Mêmes mots que l'aspect ; Y inconnu → « quelque chose ».
-// Une forme absente de la table → pas de phrase.
-function etape8_phrase(lu, cellule, aspectFils, F) {
+function etape7_comprehension(lu, cellule, aspectFils, F) {
   const NOM = lu.nom ? lu.nom.mot.toUpperCase() : 'UN';
   const genre = (lu.nom && (F.genres || {})[lu.nom.mot.toLowerCase()]) || 'm';
   const voy = s => /^[aeiouyhéèêàâîôûœ]/i.test(s);
@@ -315,27 +307,34 @@ function feminin(a) {
   return a + 'e';
 }
 
-// Enchaîne les étapes ; s'arrête à la première qui échoue
-function calculer(nom, adj, index, F, reglages) {
-  const etapes = [];
-  const lu = etape1_lire(nom, adj, index);
-  etapes.push({ n: 1, titre: 'Lire les deux aspects', ...lu });
-  if (!lu.ok) return { arret: 1, etapes, resultats: [] };
-  const c = etape2_cellule(lu);
-  etapes.push({ n: 2, titre: 'Cellule ouverte de l’adjectif', ...c });
-  if (!c.ok) return { arret: 2, etapes, resultats: [] };
-  const pyr = etape3_pyramides(lu, index, reglages);
-  const resultats = c.cellules.map(cellule => {
-    const comp = etape4_comparer(lu, cellule, pyr, reglages);
-    const rempli = etape5_remplir(lu, cellule);
-    const verbe = etape6_verbe(lu, cellule);
-    const filsAsp = etape7_fils(lu, cellule, verbe);
-    const phrase = etape8_phrase(lu, cellule, filsAsp, F);
-    return { cellule, comparaison: comp, rempli, verbe, fils: filsAsp, phrase };
-  });
-  return { arret: null, lu, pyramides: pyr, etapes, resultats };
+function feminin(a) {
+  if (/e$/.test(a)) return a;
+  if (/eux$/.test(a)) return a.replace(/x$/, 'se');
+  if (/f$/.test(a)) return a.replace(/f$/, 've');
+  if (/(el|en|on)$/.test(a)) return a + a.slice(-1) + 'e';
+  if (/er$/.test(a)) return a.replace(/er$/, 'ère');
+  return a + 'e';
 }
 
-if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, etape2_cellule, etape3_pyramides, etape4_comparer,
-  etape5_remplir, etape6_verbe, etape7_fils, etape8_phrase, pyramide, comparer, termesDe };
+// Enchaîne les étapes. decisions[cellule] = true : Lily a décidé que le nom convient.
+function calculer(nom, adj, index, F, reglages, decisions) {
+  const e1 = etape1_adjectif(adj, index);
+  if (!e1.ok) return { arret: 1, e1, resultats: [] };
+  const e2 = etape2_cellule(e1.adj);
+  if (!e2.ok) return { arret: 2, e1, e2, resultats: [] };
+  const resultats = e2.cellules.map(cellule => {
+    const r = { cellule, e3: etape3_convient(nom, e1.adj, cellule, index, reglages) };
+    r.decide = r.e3.reponse !== 'OUI' && !!(decisions && decisions[cellule]);
+    if (r.e3.reponse !== 'OUI' && !r.decide) { r.arret = 3; return r; }
+    r.e4 = etape4_remplir(nom, cellule);
+    r.e5 = etape5_verbe(nom, e1.adj, cellule, index);
+    r.e6 = etape6_resultat(nom, e1.adj, cellule, r.e5);
+    r.e7 = etape7_comprehension({ adj: e1.adj, nom: nom ? { mot: nom } : null }, cellule, r.e6, F);
+    return r;
+  });
+  return { arret: null, e1, e2, resultats };
+}
+
+if (typeof module !== 'undefined') module.exports = { calculer, etape1_adjectif, etape2_cellule, etape3_convient, etape4_remplir,
+  etape5_verbe, etape6_resultat, etape7_comprehension, pyramide, comparer, termesDe };
 if (typeof window !== 'undefined') window.ALGO = { calculer };
