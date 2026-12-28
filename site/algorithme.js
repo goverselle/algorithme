@@ -328,7 +328,7 @@ function tentative(nom, nomE, adj, L, index, reglages, F) {
 function specification(adj, nomE, L, G, index) {
   const gens = Object.keys(G || {}).filter(k => !k.startsWith('_'));
   for (const T of gens) {
-    const p = propositions(adj.aspect).find(q => new RegExp('^' + L + ' (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?' + T + '( |$)').test(q));
+    const p = propositions(adj.aspect).find(q => new RegExp('^\\S+ (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?' + T + '( |$)').test(q));
     if (!p) continue;
     const objet = (p.match(new RegExp(T + ' ([XYZW])$')) || [])[1] || null;
     if (!nomE || nomE.absent) return { terme: T, objet, spec: null };
@@ -345,7 +345,7 @@ function specification(adj, nomE, L, G, index) {
       return m && m[1] !== T && facon(m[1].trim()) ? { verbe: m[1].trim(), seg: i } : null;
     }).filter(Boolean);
     const choix = cands.find(c => c.seg === segs.length - 1) || cands[0];
-    return { terme: T, objet, spec: choix ? choix.verbe : null, candidats: cands.map(c => c.verbe) };
+    return { terme: T, objet, spec: choix ? choix.verbe : null, segment: choix ? (choix.seg === segs.length - 1 && segs.length > 1 ? 'B' : 'A') : null, candidats: cands.map(c => c.verbe) };
   }
   return null;
 }
@@ -366,7 +366,7 @@ function etape3_specification(nom, adj, nomE, L, aspectAvant, G, index) {
     aspect = aspect.replace(new RegExp('\\b' + sp.terme + (objet ? ' ' + objet : '') + '\\b', 'g'), sp.spec);
     if (objet && objet === sp.objet) aspect = aspect.replace(new RegExp('\\b' + objet + '\\b', 'g'), sp.spec);
   }
-  return { hyperonyme: sp.terme, spec: sp.spec, candidats: sp.candidats || [], objet: sp.objet, aspect,
+  return { hyperonyme: sp.terme, spec: sp.spec, segment: sp.segment, candidats: sp.candidats || [], objet: sp.objet, aspect,
            resume: sp.spec ? `${sp.terme} → ${sp.spec}` : 'aucune' };
 }
 

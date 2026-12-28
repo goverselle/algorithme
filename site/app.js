@@ -219,7 +219,7 @@
       }
       const chemin = t.chemin && t.chemin.length ? `<p>Chemin d’héritage : ${lienMot(nm)} → ${t.chemin.map(x => lienMot(x, nomCourt(x))).join(' → ')}</p>` : '';
       if (t.pAdj) c += `<li><details class="algo-details"><summary>Détails</summary>${chemin}${arbre(t.pAdj)}${t.pNom ? arbre(t.pNom) : ''}</details></li>`;
-      out.push(pli(`Enclenchement par ${formule(t.L, [t.L])} : ${etat}`, c));
+      out.push(pli(`Enclenchement par ${formule(t.L, [t.L])} — ${etat}`, c));
     }
     if (C.statut === 'pas d’enclenchement') out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut === 'on ne sait pas' && C.tentatives.length) out.push('<p><b>On ne sait pas.</b></p>');
@@ -228,15 +228,25 @@
     // 3. Spécification (seulement si l'enclenchement a réussi)
     out.push(section(3, 'Spécification'));
     for (const x of C.resultats) {
-      const sp = x.specification;
-      let c;
-      if (!sp.hyperonyme) c = '<li>Rien à spécifier.</li>';
-      else {
-        c = `<li>${esc(sp.hyperonyme)} se spécifie-t-il ? ${sp.spec ? `Oui, en ${lienMot(sp.spec, sp.spec)}.` : 'Non.'}</li>`
-          + `<li>${esc(sp.hyperonyme)} est un hyperonyme : il cherche plus précis. Dans ${lienMot(nm)}, ${sp.spec ? `il trouve <b>${esc(sp.spec)}</b>${sp.candidats.length > 1 ? ` <span class="algo-msg">(candidats : ${sp.candidats.map(esc).join(', ')} ; celui du second segment est pris)</span>` : ''}.` : 'il ne trouve rien. Il reste général.'}</li>`;
+      const sp = x.specification, H = sp.hyperonyme;
+      let titre, tip, c = '';
+      if (!H) { titre = 'Rien à spécifier'; tip = `${r.adjectif} n’a pas d’hyperonyme à spécifier.`; }
+      else if (sp.spec) {
+        titre = `Spécification de ${esc(H)} (${esc(r.adjectif)}) par le ${sp.segment} du nom`;
+        tip = `${H} est un hyperonyme : il cherche plus précis. Dans ${nm}, il trouve ${sp.spec}`
+          + (sp.candidats.length > 1 ? ` (candidats : ${sp.candidats.join(', ')} ; celui du second segment est pris).` : '.');
+      } else { titre = `Pas de spécification : ${esc(H)} (${esc(r.adjectif)}) reste général`; tip = `${H} est un hyperonyme : il cherche plus précis. Dans ${nm}, il ne trouve rien. Il reste général.`; }
+      if (H && N && !N.absent) {
+        // le nom, segment trouvé mis en évidence ; l'adjectif, hyperonyme mis en évidence ; une flèche de l'un à l'autre
+        const m = N.aspect.match(/^(.*?) (DC|PT) (.*)$/);
+        const seg = (t, on) => `<span class="${on ? 'algo-seg' : ''}">${formule(t, [], [], [], sp.spec || null)}</span>`;
+        const nomLigne = m ? `${seg(m[1], sp.segment === 'A')} <span class="conn">${m[2]}</span> ${seg(m[3], sp.segment === 'B')}` : formule(N.aspect);
+        c += `<li><div class="algo-lien algo-lien--fleche"><div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(nm)}</span>${nomLigne}</div>`
+          + `<svg class="algo-lien-trait" aria-hidden="true"></svg>`
+          + `<div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(r.adjectif)}</span>${formule(A.aspect, [], [], [], H)}</div></div></li>`;
       }
-      c += `<li class="algo-etape-res">Résultat de l’étape : ${formule(sp.aspect, [], [{ mot: nm.toUpperCase(), L: x.L }])}</li>`;
-      out.push(pli(`${C.resultats.length > 1 ? `Par ${formule(x.L, [], [], [x.L])} — ` : ''}Spécification : ${sp.spec ? `${esc(sp.hyperonyme)} → ${esc(sp.spec)}` : 'aucune'}`, c));
+      c += `<li class="algo-etape-res">Aspect obtenu : ${formule(sp.aspect, [], [{ mot: nm.toUpperCase(), L: x.L }])}</li>`;
+      out.push(`<details class="algo-tentative"><summary data-tip="${esc(tip)}">${C.resultats.length > 1 ? `Par ${formule(x.L, [], [], [x.L])} — ` : ''}${titre}</summary><ul class="algo-tentative-corps">${c}</ul></details>`);
     }
 
     // 4. Le résultat, en grand
@@ -257,7 +267,9 @@
       if (!svg || m.length < 2) return;
       const b = box.getBoundingClientRect(), r1 = m[0].getBoundingClientRect(), r2 = m[m.length - 1].getBoundingClientRect();
       svg.setAttribute('width', b.width); svg.setAttribute('height', b.height);
-      svg.innerHTML = `<line x1="${r1.left - b.left + r1.width / 2}" y1="${r1.bottom - b.top}" x2="${r2.left - b.left + r2.width / 2}" y2="${r2.top - b.top}" />`;
+      const fleche = box.classList.contains('algo-lien--fleche');
+      svg.innerHTML = (fleche ? '<defs><marker id="pointe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d4a400"/></marker></defs>' : '')
+        + `<line x1="${r1.left - b.left + r1.width / 2}" y1="${r1.bottom - b.top}" x2="${r2.left - b.left + r2.width / 2}" y2="${r2.top - b.top - (fleche ? 2 : 0)}" ${fleche ? 'marker-end="url(#pointe)"' : ''}/>`;
     });
   }
   window.addEventListener('resize', traits);
