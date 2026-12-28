@@ -87,15 +87,15 @@ function calculer(motNom, motAdj, dico) {
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
-    // Avant Y, le chemin d'interprétation par NOM SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe. Si ce verbe hérite du verbe H dont Y est l'objet (FAIRE),
+    // Avant Y, l'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe. Si ce verbe hérite du verbe H dont Y est l'objet (FAIRE),
     // l'enclenchement se fait par H : c'est le verbe qu'on fait, pas le nom (X FAIRE Y devient X REFUSER).
     if (acte && !/^[XZ]/.test(c)) {
       const hs = [...new Set(S.filter(s => s.objet === c && !s.prep).map(s => s.verbe))], h = hs.find(v => faconDe(acte, v, dico));
-      if (h) { H = h; lien = true; essais.push({ cellule: h, acte: true, lettre: c, ok: true, lien, raison: `${motNom} est un BLOC, un nom substantivé tiré de ${acte}, et ${acte} hérite de ${h}` }); break; }
+      if (h) { H = h; lien = true; essais.push({ cellule: h, acte: true, lettre: c, ok: true, lien, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, et ${acte} hérite de ${h}` }); break; }
       const q = hs.find(v => aDesFacons(v, dico));
       if (q) {
         const inconnu = faconDe(acte, q, dico) === null; if (inconnu) inconnus.add(acte);
-        essais.push({ cellule: q, acte: true, lettre: c, ok: false, lien: false, raison: `${motNom} est un BLOC, un nom substantivé tiré de ${acte}, ${inconnu ? `et on ne sait pas si ${acte} hérite de ${q}` : `et ${acte} n'hérite pas de ${q}`}` });
+        essais.push({ cellule: q, acte: true, lettre: c, ok: false, lien: false, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, ${inconnu ? `et on ne sait pas si ${acte} hérite de ${q}` : `et ${acte} n'hérite pas de ${q}`}` });
       }
     }
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
@@ -141,7 +141,7 @@ function calculer(motNom, motAdj, dico) {
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`; break;
     }
   } else if (e.acte) {
-    // Par nom substantivé : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
+    // Par verbe substantivé : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
     r.acte = acte;
     r.specification = { de: H, en: acte, segment: 'nom' };
     const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { [e.lettre]: acte });

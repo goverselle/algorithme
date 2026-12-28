@@ -146,6 +146,14 @@
     return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
   }
 
+  // Dans la liste, les syntagmes d'un adjectif sont rangés par chemin
+  const CHEMINS = [
+    ['X', 'Enclenchement par X'], ['Z', 'Enclenchement par Z'],
+    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un verbe substantivé, et ce verbe hérite de FAIRE.'],
+    ['Y', 'Enclenchement par Y'], ['W', 'Enclenchement par W'],
+    ['à compléter', 'À compléter'], ["pas d'enclenchement", 'Pas d’enclenchement']];
+  const cheminDe = C => (C.statut !== 'réussi' ? C.statut : C.acte ? 'verbe' : C.par[0]);
+
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase();
     const groupes = {};
@@ -154,25 +162,24 @@
       (groupes[s.adjectif] = groupes[s.adjectif] || []).push(i);
     });
     const html = Object.keys(groupes).sort((a, b) => a.localeCompare(b, 'fr')).map(adj =>
-      `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div><ul>` +
-      groupes[adj].map(i => {
+      `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div>` +
+      CHEMINS.map(([k, titre, note]) => [titre, note, groupes[adj].filter(i => cheminDe(liste[i].calcul || {}) === k)]).filter(g => g[2].length).map(([titre, note, membres]) =>
+      `<h3 class="algo-chemin">${esc(titre)}</h3>${note ? `<p class="algo-msg">${esc(note)}</p>` : ''}<ul>` +
+      membres.map(i => {
         const s = liste[i], note = D.store.notes[cle(s)];
         const C = s.calcul || {};
         const ty = C.statut === 'réussi'
-          ? `<span class="algo-badge algo-badge--type">${C.acte ? 'interprétation par nom substantivé' : `enclenchement par ${esc(C.par)}`}</span>`
-            + (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
+          ? (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
             + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '')
           : '';
-        const ac = C.statut === 'réussi' ? '' : C.statut === 'à compléter' ? '<span class="algo-badge algo-badge--acompleter">à compléter</span>'
-          : `<span class="algo-badge">${esc(C.statut || '')}</span>`;
         let av = '';
         if (note && note.avis) {
           const k = note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir';
           av = `<span class="algo-badge algo-badge--${k}">${esc(note.avis)}</span>`;
         }
         if (aspectChange(s)) av += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
-        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${ac}${av}${resultatListe(s)}</li>`;
-      }).join('') + '</ul></div>').join('');
+        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${av}${resultatListe(s)}</li>`;
+      }).join('') + '</ul>').join('') + '</div>').join('');
     $('groupes').innerHTML = html || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
   }
 
@@ -206,7 +213,7 @@
     // 2. Enclenchement
     out.push(section(2, 'Enclenchement', (C.essais || []).length ? '<button class="filter-btn" id="tout-deplier">Tout déplier</button>' : ''));
     for (const e of C.essais || [])
-      out.push(pli(`${e.acte ? `Interprétation par nom substantivé (son verbe hérite de ${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
+      out.push(pli(`${e.acte ? `Enclenchement par verbe substantivé (qui hérite de ${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
     if (C.statut === 'à compléter') out.push(`<p><b>À compléter.</b> Il manque : ${(C.manque || []).map(motOuTexte).join(' ; ')}.</p>`);
     if (C.statut === "pas d'enclenchement") out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut !== 'réussi') return out.join('');

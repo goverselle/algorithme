@@ -149,3 +149,6 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 /* Le résultat du calcul, sous chaque syntagme de la liste */
 .algo-liste-resultat { margin: 4px 0 10px; line-height: 1.7; overflow-wrap: anywhere; }
 .algo-groupe .algo-badge { display: inline-block; }   /* passe à la ligne sur téléphone */
+
+/* Les chemins, dans la liste */
+.algo-chemin { margin: 1rem 0 0.2rem; font-size: 0.8rem; font-weight: 700; }
