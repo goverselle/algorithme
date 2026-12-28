@@ -149,7 +149,10 @@
       groupes[adj].map(i => {
         const s = liste[i], note = D.store.notes[cle(s)];
         const types = s.calcul && s.calcul.statut === 'ok' && s.calcul.type ? [s.calcul.type] : [];
-        const ty = types.map(t => `<span class="algo-badge algo-badge--type">${esc(t)}</span>`).join('');
+        const ty = types.map(t => `<span class="algo-badge algo-badge--type">${esc(t)}</span>`).join('')
+          + (s.calcul && s.calcul.statut === 'ok' ? s.calcul.resultats.map(x => x.specification && x.specification.hyperonyme
+              ? (x.specification.spec ? `<span class="algo-badge algo-badge--spec">spécification ${esc(x.specification.hyperonyme)} → ${esc(x.specification.spec)}</span>`
+                                      : `<span class="algo-badge">${esc(x.specification.hyperonyme)} reste général</span>`) : '').join('') : '');
         const ac = !s.calcul || s.calcul.statut === 'ok' ? '' : s.calcul.statut === 'pas d’enclenchement' ? '<span class="algo-badge">pas d’enclenchement</span>' : s.calcul.statut === 'priorité ?' ? '<span class="algo-badge algo-badge--acompleter">priorité ?</span>' : '<span class="algo-badge algo-badge--acompleter">on ne sait pas</span>';
         let av = '';
         if (note && note.avis) {
@@ -256,7 +259,8 @@
       out.push(x.enchainement.ok ? grand(cadres(x.enchainement.texte, true)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(x.enchainement.manque.join(' ; '))}.</p>`);
       out.push(x.ouvertes.map(o => `<p class="algo-msg">${formule(o.L, [], [], [o.L])} = ${/^[XZ]/.test(o.L) ? 'quelqu’un' : 'quelque chose'} : pour que l’énoncé existe, ${esc(o.L)} est rempli par un pronom indéfini.</p>`).join(''));
     }
-    if (C.type) out.push(`<p class="algo-type">${esc(Maj(C.type))}.</p>`);
+    if (C.type) out.push(`<p class="algo-type">${esc(Maj(C.type))}` + C.resultats.map(x => x.specification && x.specification.hyperonyme
+      ? (x.specification.spec ? `, spécification ${esc(x.specification.hyperonyme)} → ${esc(x.specification.spec)}` : `, ${esc(x.specification.hyperonyme)} reste général`) : '').join('') + '.</p>');
     return out.join('');
   }
 

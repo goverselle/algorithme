@@ -143,3 +143,5 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 
 .algo-seg { background: #eef3ff; outline: 1px dashed #8aa2d8; border-radius: 3px; padding: 0 0.15em; }
 .algo-tentative > summary[data-tip] { cursor: pointer; }
+
+.algo-badge--spec { border-color: #d4a400; color: #8a6a00; background: #fff6d6; }
