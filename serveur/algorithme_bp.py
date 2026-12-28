@@ -132,6 +132,7 @@ def donnees():
     r = jsonify({
         "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),
         "formes": _lire(os.path.join(DONNEES, "formes.json"), {}),
+        "generiques": _lire(os.path.join(DONNEES, "generiques.json"), {}),
         "store": _store(),
         "connectee": _connectee(),
     })

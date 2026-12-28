@@ -107,7 +107,7 @@
     return enCours;
   }
 
-  const calc = s => window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, D.depart.reglages);
+  const calc = s => window.ALGO.calculer(s.nom, s.adjectif, index, D.formes, { ...(D.depart.reglages || {}), generiques: D.generiques || {} });
 
   function recalculer() {
     for (const s of liste) s.calcul = calc(s);
@@ -208,25 +208,34 @@
       for (const t of C.tentatives) {
         const etat = t.ok ? '<span class="algo-ok">RÉUSSI</span>' : t.inconnu ? `<span class="algo-nsp">ON NE SAIT PAS</span> — ${esc(t.raison)}` : `<span class="algo-ko">ÉCHOUÉ</span> — ${esc(t.raison)}`;
         const quel = t.egalite ? 'à égalité' : t.prioritaire ? 'cellule prioritaire' : 'cellule suivante';
-        let c = `<li>a. Ce que cherche ${formule(t.L, [t.L])} : ${esc(t.quoi)}.</li>`;
+        const nm = r.nom || '', il = genreNom(r.nom) === 'f' ? 'elle' : 'il';
+        let c = `<li>a. ${formule(t.L, [t.L])} cherche ${esc(t.quoi)}.</li>`;
         if (t.etre) {
-          const ch = t.chemin && t.chemin.length ? ` (chemin ${lienMot(r.nom)} → ${t.chemin.map(x => lienMot(x, nomCourt(x))).join(' → ')})` : '';
-          c += `<li>b. ${esc(Un(r.nom || ''))} ${esc(r.nom || '')} est-${genreNom(r.nom) === 'f' ? 'elle' : 'il'} un être ? ${t.inconnu ? 'On ne sait pas' : t.etreOk ? 'Oui' : 'Non'}${ch}.</li>`;
-        } else if (t.verbe) c += `<li>b. Le verbe ${esc(t.verbe)} précise ce que doit être ${formule(t.L, [t.L])} : ${t.ok ? 'oui, ' + esc(Un(r.nom).toLowerCase()) + ' ' + esc(r.nom) + ' convient' : 'non'}.</li>`;
-        else if (r.nom) c += `<li>b. Aucun verbe ne précise ${formule(t.L, [t.L])} : ${esc(Un(r.nom).toLowerCase())} ${esc(r.nom)} convient.</li>`;
+          c += `<li>b. ${esc(Un(nm))} ${esc(nm)} est-${il} un être ? `
+            + (t.inconnu ? 'On ne sait pas : ' + esc(t.raison) + '.'
+              : `${t.etreOk ? 'Oui' : 'Non'}, car dans l’aspect de ${lienMot(nm)}, ${esc(nm)} est ${formule(t.celluleNom, [], [], [t.celluleNom])}${nm.toUpperCase() === 'CHOSE' ? ' (mais une chose n’est jamais un être)' : ''}.`
+                + `<div class="algo-sous">${formule(t.aspectPropre || '', [], [], [t.celluleNom])}</div>`) + '</li>';
+        } else if (t.verbe) c += `<li>b. Le verbe ${esc(t.verbe)} précise ce que doit être ${formule(t.L, [t.L])} : ${t.ok ? 'oui, ' + esc(Un(nm).toLowerCase()) + ' ' + esc(nm) + ' convient' : 'non'}.</li>`;
+        else if (nm) c += `<li>b. Aucun verbe ne précise ${formule(t.L, [t.L])} : ${esc(Un(nm).toLowerCase())} ${esc(nm)} convient.</li>`;
         if (t.ok && t.terme) {
           c += `<li>c. Terme commun : <span class="algo-commun">${esc(t.terme)}</span>.`
             + `<div class="algo-lien"><div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(r.adjectif)}</span>${formule(A.aspect, [t.L], [], [], t.terme)}</div><svg class="algo-lien-trait" aria-hidden="true"></svg>`
-            + `<div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(t.de ? nomCourt(t.de) : r.nom)}</span>${formule(t.aspectNom || '', [], [], [t.L], t.terme)}</div></div></li>`;
+            + `<div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(t.de ? nomCourt(t.de) : nm)}</span>${formule(t.aspectNom || '', [], [], [t.L], t.terme)}</div></div></li>`;
         } else if (t.ok) c += `<li>c. Pas de terme à partager : ${formule(t.L, [t.L])} n’exige rien.</li>`;
         else if (t.manque && t.manque.length) c += `<li>c. Il manque : ${[...new Set(t.manque)].map(m => lienMot(m)).join(', ')}.</li>`;
         if (t.ok) {
-          c += `<li>d. ${formule(t.L, [], [], [t.L])} = <span class="cell cell--nom ${coul(t.L)}">${esc(r.nom || 'un')}</span></li>`;
-          c += `<li>e. Aspect obtenu : ${formule(t.aspectObtenu || '', (C.resultats.find(x => x.L === t.L) || { ouvertes: [] }).ouvertes.map(o => o.L), [{ mot: r.nom ? r.nom.toUpperCase() : 'UN', L: t.L }])}</li>`;
+          c += `<li>d. ${formule(t.L, [], [], [t.L])} = <span class="cell cell--nom ${coul(t.L)}">${esc(nm || 'un')}</span></li>`;
+          const sp = t.specification;
+          if (/^[XZ]/.test(t.L) && nm) c += `<li>e. ${sp ? `<span class="algo-commun">${esc(sp.terme)}</span> se spécifie-t-il ? ` + (sp.spec
+              ? `Oui : <b>${esc(sp.terme)} se spécifie en ${lienMot(sp.spec, sp.spec)}</b>${sp.candidats && sp.candidats.length > 1 ? ` <span class="algo-msg">(candidats : ${sp.candidats.map(esc).join(', ')} ; celui du second segment est pris)</span>` : ''}. Il remplace ${esc(sp.terme)}${sp.objet ? ' ' + esc(sp.objet) : ''} partout où ${esc(sp.objet || '')} apparaît.`
+              : `${esc(sp.terme)} cherche à se spécifier, mais rien dans ${lienMot(nm)} ne le précise. Il reste général.`)
+            : 'Pas de terme générique à spécifier dans ' + esc(r.adjectif) + '.'}</li>`;
           const rr = C.resultats.find(x => x.L === t.L);
+          c += `<li>${/^[XZ]/.test(t.L) && nm ? 'f' : 'e'}. Aspect obtenu : ${formule(t.aspectObtenu || '', (rr || { ouvertes: [] }).ouvertes.map(o => o.L), [{ mot: nm ? nm.toUpperCase() : 'UN', L: t.L }])}</li>`;
           if (rr) c += rr.ouvertes.map(o => `<li>Reste ouvert : ${formule(o.L, [o.L])}.${o.question ? ' ' + esc(o.question) + ' La suite de la phrase peut le dire.' : ''}</li>`).join('');
         }
-        if (t.pAdj) c += `<li><details class="algo-details"><summary>Pyramides</summary>${arbre(t.pAdj, t.terme)}${t.pNom ? arbre(t.pNom, t.terme) : ''}</details></li>`;
+        const chemin = t.chemin && t.chemin.length ? `<p>Chemin d’héritage : ${lienMot(nm)} → ${t.chemin.map(x => lienMot(x, nomCourt(x))).join(' → ')}</p>` : '';
+        if (t.pAdj) c += `<li><details class="algo-details"><summary>Détails</summary>${chemin}${arbre(t.pAdj, t.terme)}${t.pNom ? arbre(t.pNom, t.terme) : ''}</details></li>`;
         out.push(`<details class="algo-tentative"><summary>Tentative ${t.n} : enclenchement par ${formule(t.L, [t.L])} <span class="algo-msg">(${quel})</span> — ${etat}</summary><ul class="algo-tentative-corps">${c}</ul></details>`);
       }
     }

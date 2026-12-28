@@ -304,9 +304,13 @@ function tentative(nom, nomE, adj, L, index, reglages, F) {
   const chemin = heritage(pNom).map(h => h.terme);
   Object.assign(t, { pAdj, pNom, chemin });
   if (t.etre) {
-    if (!chemin.length) return { ...t, inconnu: true, manque: [nom.toUpperCase() + ' (est un)'], raison: `${nom.toUpperCase()} n’a pas de « est un » (être ou chose)` };
-    if (!chemin.includes('ÊTRE (NOM)')) return { ...t, ok: false, etreOk: false, raison: `${Un(nom).toLowerCase()} n’est pas un être` };
-    const comp = comparer(pAdj, L, pNom, nomE.cellules[0], (reglages && reglages.generaux) || GENERAUX);
+    // Règle 1 : la cellule du nom dans son propre aspect — X ou Z : un être ; Y ou W : non (« chose » n'en est jamais un)
+    const cNom = nomE.cellules[0];
+    if (!cNom) return { ...t, inconnu: true, manque: [nom.toUpperCase() + ' (cellule)'], raison: `la cellule de ${nom.toUpperCase()} n’est pas indiquée` };
+    const etreOk = /^[XZ]/.test(cNom) && nom.toUpperCase() !== 'CHOSE';
+    Object.assign(t, { celluleNom: cNom, aspectPropre: nomE.aspect });
+    if (!etreOk) return { ...t, ok: false, etreOk: false, raison: `${Un(nom).toLowerCase()} n’est pas un être` };
+    const comp = comparer(pAdj, L, pNom, cNom, (reglages && reglages.generaux) || GENERAUX);
     if (comp.statut !== 'terme commun') return { ...t, ok: false, etreOk: true, raison: 'aucun terme commun', manque: comp.manque };
     return { ...t, ok: true, etreOk: true, terme: comp.communs[0].terme, aspectNom: nomE.herite && nomE.herite.aspect, de: nomE.herite && nomE.herite.de };
   }
@@ -316,11 +320,45 @@ function tentative(nom, nomE, adj, L, index, reglages, F) {
   return { ...t, ok: false, raison: `${Un(nom).toLowerCase()} n’est pas ${t.quoi}` };
 }
 
+// Règle 2 : un terme générique de l'adjectif (FAIRE…) cherche toujours à se spécifier dans
+// l'aspect propre du nom : un verbe qui est une façon de le faire, avec la cellule du nom pour sujet.
+// Deux candidats : celui du second segment. Une façon de FAIRE : dans la liste (generiques.json),
+// ou un verbe dont l'aspect, dans le dictionnaire, contient FAIRE avec le même sujet.
+function specification(adj, nomE, L, G, index) {
+  const gens = Object.keys(G || {}).filter(k => !k.startsWith('_'));
+  for (const T of gens) {
+    const p = propositions(adj.aspect).find(q => new RegExp('^' + L + ' (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?' + T + '( |$)').test(q));
+    if (!p) continue;
+    const objet = (p.match(new RegExp(T + ' ([XYZW])$')) || [])[1] || null;
+    if (!nomE || nomE.absent) return { terme: T, objet, spec: null };
+    const cNom = nomE.cellules[0];
+    const facon = v => ((G[T] || {}).specifications || []).includes(v) || (() => {
+      const e = index[v], a = e && (e.signification.interne || [])[0];
+      if (!a) return false;
+      const sujet = variables(e.template_syntaxique || a.aspect)[0];
+      return propositions(a.aspect.replace(/\*/g, '')).some(q => new RegExp('^' + sujet + ' (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?' + T + '( |$)').test(q));
+    })();
+    const segs = propositions(nomE.aspect);
+    const cands = segs.map((q, i) => {
+      const m = q.match(new RegExp('^' + cNom + ' (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?([A-ZÀ-Ý\' ]+?)(?: [XYZW](?: |$).*)?$'));
+      return m && m[1] !== T && facon(m[1].trim()) ? { verbe: m[1].trim(), seg: i } : null;
+    }).filter(Boolean);
+    const choix = cands.find(c => c.seg === segs.length - 1) || cands[0];
+    return { terme: T, objet, spec: choix ? choix.verbe : null, candidats: cands.map(c => c.verbe) };
+  }
+  return null;
+}
+
 // Le résultat d'une tentative réussie : l'aspect fils, sa phrase, ce qui reste ouvert
-function resultat(nom, adj, L, F) {
-  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, L);
+function resultat(nom, adj, L, F, spec) {
+  let aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, L);
+  // FAIRE Y → COMBATTRE, puis Y → COMBATTRE partout où il apparaît
+  if (spec && spec.spec) {
+    aspect = aspect.replace(new RegExp('\\b' + spec.terme + (spec.objet ? ' ' + spec.objet : '') + '\\b', 'g'), spec.spec);
+    if (spec.objet) aspect = aspect.replace(new RegExp('\\b' + spec.objet + '\\b', 'g'), spec.spec);
+  }
   const ouvertes = variables(aspect).filter(l => /^[XYZW]$/.test(l));
-  return { L, aspect, enchainement: enchainement(aspect, nom, F, L), ouvertes: ouvertes.map(o => ({ L: o, question: question(aspect, o, nom, F) })) };
+  return { L, aspect, enchainement: enchainement(aspect, nom, F, L, spec && spec.spec), ouvertes: ouvertes.map(o => ({ L: o, question: question(aspect, o, nom, F) })) };
 }
 
 // « De quoi a-t-il peur ? » : lue dans la table (questions par verbe), sinon rien
@@ -357,12 +395,13 @@ function groupeNominal(nom, adj, F) {
   return article(nom, F) + ' ' + ((F.avant || []).includes(a) ? acc + ' ' + n : n + ' ' + acc);
 }
 
-function enchainement(aspect, nom, F, cellNom) {
+function enchainement(aspect, nom, F, cellNom, spec) {
   const NOM = nom ? nom.toUpperCase() : null, genre = genreDe(nom, F);
   const dejaVu = new Set(), manque = [];
   const ref = (tok, role) => {
     const premier = !dejaVu.has(tok); dejaVu.add(tok);
     const tok0 = cellNom || '';
+    if (spec && tok === spec) return { mots: spec.toLowerCase() };   // « a peur de combattre »
     if (NOM && tok === NOM) {
       if (role === 'sujet') return { mots: premier ? `⟦p:${tok0}|${article(nom, F)} ${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
       if (premier) { const n = nom.toLowerCase(); return { mots: `⟦p:${tok0}|${voyelle(n) ? 'l’' + n : (genre === 'f' ? 'la ' : 'le ') + n}⟧` }; }
@@ -433,7 +472,8 @@ function calculer(nom, adj, index, F, reglages) {
     if (essais.some(t => t.inconnu)) return { statut: 'on ne sait pas', e1, generique, tentatives, resultats: [], manque: essais.filter(t => t.inconnu).flatMap(t => t.manque) };
     const ok = essais.filter(t => t.ok);
     if (ok.length) {
-      const resultats = ok.map(t => resultat(nom, e1.adj, t.L, F));
+      ok.forEach(t => { if (/^[XZ]/.test(t.L) && nom) t.specification = specification(e1.adj, e1.nom, t.L, (reglages && reglages.generiques) || {}, index); });
+      const resultats = ok.map(t => resultat(nom, e1.adj, t.L, F, t.specification));
       ok.forEach((t, i) => { t.aspectObtenu = resultats[i].aspect; });
       return { statut: 'ok', e1, generique, tentatives, resultats,
                type: nom ? ok.map(t => `enclenchement par ${t.L}`).join(' et ') : null };
@@ -442,6 +482,6 @@ function calculer(nom, adj, index, F, reglages) {
   return { statut: 'pas d’enclenchement', e1, generique, tentatives, resultats: [] };
 }
 
-if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, ordreCellules, cherche, tentative, resultat,
+if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, ordreCellules, cherche, tentative, specification, resultat,
   enchainement, pyramide, comparer, termesDe, heritage };
 if (typeof window !== 'undefined') window.ALGO = { calculer };

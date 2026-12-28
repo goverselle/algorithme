@@ -135,3 +135,5 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-ok { color: #2a7a2a; font-weight: 700; }
 .algo-ko { color: #cc3333; font-weight: 700; }
 .algo-nsp { color: #9a6f12; font-weight: 700; }
+
+.algo-sous { margin: 0.25rem 0 0.1rem 0.6rem; }
