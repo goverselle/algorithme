@@ -213,7 +213,7 @@
         c += t.inconnu ? `<li>b. On ne sait pas : ${esc(t.raison)}.</li>`
           : `<li>b. ${t.etreOk ? `${esc(Maj(nm))} est un ${formule(t.L, [], [], [t.L])}` : `${esc(Un(nm))} ${esc(nm)} n’est pas un ${formule(t.L, [t.L])}`} : dans l’aspect de ${lienMot(nm)}, ${esc(nm)} est ${formule(t.celluleNom, [], [], [t.celluleNom])}${nm.toUpperCase() === 'CHOSE' ? ' (mais une chose n’est jamais un être)' : ''}.`
             + `<div class="algo-sous">${formule(t.aspectPropre || '', [], [], [t.celluleNom])}</div></li>`;
-      } else if (t.verbe) c += `<li>b. ${t.ok ? `${esc(Maj(nm))} est un ${formule(t.L, [], [], [t.L])} : c’est ${esc(t.quoi)}` : `${esc(Un(nm))} ${esc(nm)} n’est pas ${esc(t.quoi)}`}.</li>`;
+      } else if (t.verbe) c += `<li>b. ${t.ok ? `${esc(Maj(nm))} est un ${formule(t.L, [], [], [t.L])} : c’est ${esc(t.quoi)}${t.via ? ` : dans l’aspect de ${esc(nm)}, on ${esc(t.via.toLowerCase())} ${formule(t.L, [], [], [t.L])}, et ${esc(t.via)} est une façon de ${esc(t.verbe)}` : ''}` : `${esc(Un(nm))} ${esc(nm)} n’est pas ${esc(t.quoi)}`}.</li>`;
       else if (nm) c += `<li>b. ${formule(t.L, [t.L])} n’exige rien : ${esc(nm)} est un ${formule(t.L, [], [], [t.L])}.</li>`;
       if (!t.ok && t.manque && t.manque.length) c += `<li>Il manque : ${[...new Set(t.manque)].map(m => lienMot(m)).join(', ')}.</li>`;
       if (t.ok) {
@@ -236,7 +236,7 @@
       if (!H) { titre = 'Rien à spécifier'; tip = `${r.adjectif} n’a pas d’hyperonyme à spécifier.`; }
       else if (sp.spec) {
         titre = `Spécification de ${esc(H)} (${esc(r.adjectif)}) par le ${sp.segment} du nom`;
-        tip = `${H} est un hyperonyme : il cherche plus précis. Dans ${nm}, il trouve ${sp.spec}`
+        tip = `${H} est un hyperonyme : il cherche plus précis. Dans ${nm}, il trouve ${sp.spec}` + (sp.perf ? ' (au PERF : le PERF est gardé, la phrase passe au passé)' : '')
           + (sp.candidats.length > 1 ? ` (candidats : ${sp.candidats.join(', ')} ; celui du second segment est pris).` : '.');
       } else { titre = `Pas de spécification : ${esc(H)} (${esc(r.adjectif)}) reste général`; tip = `${H} est un hyperonyme : il cherche plus précis. Dans ${nm}, il ne trouve rien. Il reste général.`; }
       if (H && N && !N.absent) {
@@ -256,9 +256,15 @@
     out.push(section(4, 'Le résultat'));
     for (const x of C.resultats) {
       if (C.resultats.length > 1) out.push(`<div class="algo-par">Par ${formule(x.L, [], [], [x.L])}</div>`);
-      out.push(x.enchainement.ok ? grand(cadres(x.enchainement.texte, true)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(x.enchainement.manque.join(' ; '))}.</p>`);
-      out.push(x.ouvertes.map(o => `<p class="algo-msg">${formule(o.L, [], [], [o.L])} = ${/^[XZ]/.test(o.L) ? 'quelqu’un' : 'quelque chose'} : pour que l’énoncé existe, ${esc(o.L)} est rempli par un pronom indéfini.</p>`).join(''));
+      const phrase = y => y.enchainement.ok ? grand(cadres(y.enchainement.texte, true)) : `<p class="algo-pasdephrase">Pas de phrase : il manque ${esc(y.enchainement.manque.join(' ; '))}.</p>`;
+      const ouvertes = y => y.ouvertes.map(o => `<p class="algo-msg">${formule(o.L, [], [], [o.L])} = ${/^[XZ]/.test(o.L) ? 'quelqu’un' : 'quelque chose'}${o.role ? ` (${esc(o.role)})` : ''} : pour que l’énoncé existe, ${esc(o.L)} est rempli par un pronom indéfini.</p>`).join('');
+      if (x.avant) {                       // d'abord avec l'hyperonyme (FAIRE), puis avec sa spécification
+        out.push(`<div class="algo-par">Avec ${esc(x.specification.hyperonyme)}</div>`, `<div class="algo-sous">${formule(x.avant.aspect, [], [{ mot: nm.toUpperCase(), L: x.L }])}</div>`, phrase(x.avant), ouvertes(x.avant));
+        out.push(`<div class="algo-par">Avec ${esc(x.specification.spec)}</div>`, `<div class="algo-sous">${formule(x.aspect, [], [{ mot: nm.toUpperCase(), L: x.L }])}</div>`);
+      }
+      out.push(phrase(x), ouvertes(x));
     }
+    if (r.attendu && r.attendu.a_etudier) out.push(`<p class="algo-msg">« ${esc(r.attendu.a_etudier)} » — <span class="algo-acompleter">à étudier</span></p>`);
     if (C.type) out.push(`<p class="algo-type">${esc(Maj(C.type))}` + C.resultats.map(x => x.specification && x.specification.hyperonyme
       ? (x.specification.spec ? `, spécification ${esc(x.specification.hyperonyme)} → ${esc(x.specification.spec)}` : `, ${esc(x.specification.hyperonyme)} reste général`) : '').join('') + '.</p>');
     return out.join('');

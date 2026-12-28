@@ -1,11 +1,13 @@
 {
- "_etat": "table de conjugaison (présent, 3e personne). {O} = l'objet ; « reprise » = l'objet déjà nommé ({le} → le, la, l'). Une forme absente → pas de phrase.",
+ "_etat": "table de conjugaison (présent, 3e personne). {O} = l'objet ; « reprise » = l'objet déjà nommé ({le} → le, la, l'). Une forme absente → pas de phrase. « imparfait », « passe » (passé composé, pour PERF) et leurs « _reprise » : seulement quand un segment est au PERF.",
  "verbes": {
   "AVOIR PEUR DE": {
    "forme": "a peur de {O}",
    "reprise": "en a peur",
    "question_objet": "De quoi a-t-{il} peur ?",
-   "question_sujet": "Qui a peur de {O} ?"
+   "question_sujet": "Qui a peur de {O} ?",
+   "imparfait": "avait peur de {O}",
+   "imparfait_reprise": "en avait peur"
   },
   "FAIRE": {
    "forme": "fait {O}",
@@ -80,6 +82,12 @@
   "COMPRENDRE": {
    "forme": "comprend {O}",
    "reprise": "{le} comprend"
+  },
+  "ÉCRIRE": {
+   "forme": "écrit {O}",
+   "reprise": "{le} écrit",
+   "passe": "a écrit {O}",
+   "passe_reprise": "{le} a écrit"
   }
  },
  "genres": {

@@ -248,7 +248,7 @@ function lireEntree(index, mot) {             // { mot, aspect, cellules, herite
   const a = (e.signification.interne || [])[0];
   if (!a) return { mot, absent: `l’entrée ${String(mot).toUpperCase()} n’a pas d’aspect` };
   return { mot, aspect: a.aspect.replace(/\*/g, ''), cellules: (a.cellules || []).filter(c => c !== 'BLOC'),
-           herite: aspectHerite(e, index) };
+           roles: a.roles || {}, herite: aspectHerite(e, index) };
 }
 
 // Étape 1 : la phrase et les deux aspects
@@ -316,8 +316,12 @@ function tentative(nom, nomE, adj, L, index, reglages, F) {
     return { ...t, ok: true, etreOk: true, terme: comp.communs[0].terme, aspectNom: nomE.herite && nomE.herite.aspect, de: nomE.herite && nomE.herite.de };
   }
   if (t.libre) return { ...t, ok: true, raison: `${L} n’exige rien` };
-  const re = new RegExp('(^| )' + t.verbe + ' ' + nomE.cellules[0] + '( |$)');
-  if (nomE.cellules[0] && propositions(nomE.aspect).some(p => re.test(p))) return { ...t, ok: true, terme: t.verbe, aspectNom: nomE.aspect };
+  const facons = (((reglages && reglages.generiques) || {})[t.verbe] || {}).specifications || [];
+  for (const v of [t.verbe, ...facons]) {
+    const re = new RegExp('(^| )' + v + ' ' + nomE.cellules[0] + '( |$)');
+    if (nomE.cellules[0] && propositions(nomE.aspect).some(p => re.test(p)))
+      return { ...t, ok: true, terme: t.verbe, via: v !== t.verbe ? v : null, aspectNom: nomE.aspect };
+  }
   return { ...t, ok: false, raison: `${Un(nom).toLowerCase()} n’est pas ${t.quoi}` };
 }
 
@@ -345,7 +349,9 @@ function specification(adj, nomE, L, G, index) {
       return m && m[1] !== T && facon(m[1].trim()) ? { verbe: m[1].trim(), seg: i } : null;
     }).filter(Boolean);
     const choix = cands.find(c => c.seg === segs.length - 1) || cands[0];
-    return { terme: T, objet, spec: choix ? choix.verbe : null, segment: choix ? (choix.seg === segs.length - 1 && segs.length > 1 ? 'B' : 'A') : null, candidats: cands.map(c => c.verbe) };
+    const brut = choix ? (nomE.aspect.match(/^(.*?) (?:DC|PT) (.*)$/) || [null, nomE.aspect])[choix.seg + 1] : '';
+    return { terme: T, objet, spec: choix ? choix.verbe : null, segment: choix ? (choix.seg === segs.length - 1 && segs.length > 1 ? 'B' : 'A') : null,
+             perf: /^(NEG )?PERF/.test((brut || '').trim()), sujet: cNom, candidats: cands.map(c => c.verbe) };
   }
   return null;
 }
@@ -362,11 +368,19 @@ function etape3_specification(nom, adj, nomE, L, aspectAvant, G, index) {
   if (!sp) return { hyperonyme: null, aspect: aspectAvant, resume: 'aucune' };
   let aspect = aspectAvant;
   if (sp.spec) {
-    const objet = L === sp.objet && nom ? nom.toUpperCase() : sp.objet;     // si la cellule visée est l'objet, elle est déjà remplie
-    aspect = aspect.replace(new RegExp('\\b' + sp.terme + (objet ? ' ' + objet : '') + '\\b', 'g'), sp.spec);
-    if (objet && objet === sp.objet) aspect = aspect.replace(new RegExp('\\b' + objet + '\\b', 'g'), sp.spec);
+    if (L === sp.objet && nom) {          // la cellule visée est l'objet : le nom reste l'objet (FAIRE LIVRE → ÉCRIRE LIVRE)
+      aspect = aspect.replace(new RegExp('\\b' + sp.terme + ' ' + nom.toUpperCase() + '\\b', 'g'), sp.spec + ' ' + nom.toUpperCase());
+    } else {                              // l'objet est ouvert : FAIRE Y → COMBATTRE, puis Y → COMBATTRE
+      aspect = aspect.replace(new RegExp('\\b' + sp.terme + (sp.objet ? ' ' + sp.objet : '') + '\\b', 'g'), sp.spec);
+      if (sp.objet) aspect = aspect.replace(new RegExp('\\b' + sp.objet + '\\b', 'g'), sp.spec);
+    }
+    if (sp.perf) {                        // le verbe trouvé est au PERF dans le nom : on garde le PERF
+      const t = termes(aspect), dedans = x => new RegExp('(^| )' + sp.spec + '( |$)').test(x) && !/^(NEG )?PERF/.test(x);
+      const perf = x => x.replace(/^(NEG )?(.*)$/, (_, n, r) => (n || '') + 'PERF (' + r + ')');
+      if (dedans(t.B)) aspect = `${t.A} ${t.c} ${perf(t.B)}`; else if (dedans(t.A)) aspect = `${perf(t.A)} ${t.c} ${t.B}`;
+    }
   }
-  return { hyperonyme: sp.terme, spec: sp.spec, segment: sp.segment, candidats: sp.candidats || [], objet: sp.objet, aspect,
+  return { hyperonyme: sp.terme, spec: sp.spec, segment: sp.segment, perf: !!(sp.spec && sp.perf), sujet: sp.sujet, candidats: sp.candidats || [], objet: sp.objet, aspect,
            resume: sp.spec ? `${sp.terme} → ${sp.spec}` : 'aucune' };
 }
 
@@ -427,15 +441,22 @@ function enchainement(aspect, nom, F, cellNom, spec) {
     if (/^[YW]/.test(tok)) return role === 'sujet' ? { mots: premier ? `⟦o:${tok}|quelque chose⟧` : 'il' } : (premier ? { mots: `⟦o:${tok}|quelque chose⟧` } : { clitique: true, genre: 'm' });
     return null;
   };
+  // Un segment au PERF : passé composé ; l'autre segment passe alors à l'imparfait.
+  const avecPerf = termes(aspect), passe = [avecPerf.A, avecPerf.B].some(x => /^(NEG )?PERF/.test(x.trim()));
   const rendre = texte => {
-    let s = texte.trim(), neg = false;
-    for (let i = 0; i < 3; i++) { if (/^NEG /.test(s)) { neg = !neg; s = s.slice(4); } if (/^PERF/.test(s)) { manque.push('passé composé (PERF) : ' + s); return null; } }
+    let s = texte.trim(), neg = false, temps = passe ? 'imparfait' : null;
+    for (let i = 0; i < 3; i++) {
+      if (/^NEG /.test(s)) { neg = !neg; s = s.slice(4); }
+      const p = s.match(/^PERF ?\((.*)\)$/); if (p) { s = p[1].trim(); temps = 'passe'; }
+    }
     const m = s.match(/^(\S+) (.*)$/); if (!m) { manque.push(s); return null; }
     let reste = m[2];
     if (/^NEG /.test(reste)) { neg = !neg; reste = reste.slice(4); }
     const cles = Object.keys(F.verbes).filter(k => reste === k || reste.startsWith(k + ' ')).sort((a, b) => b.length - a.length);
     if (!cles.length) { manque.push('forme de « ' + reste + ' »'); return null; }
-    const forme = F.verbes[cles[0]], objet = reste.slice(cles[0].length).trim();
+    const v0 = F.verbes[cles[0]], objet = reste.slice(cles[0].length).trim();
+    if (temps && !v0[temps]) { manque.push(`${temps === 'passe' ? 'passé composé' : 'imparfait'} de « ${cles[0]} »`); return null; }
+    const forme = temps ? { forme: v0[temps], reprise: v0[temps + '_reprise'] } : v0;
     const sujet = ref(m[1], 'sujet'); if (!sujet) { manque.push(m[1]); return null; }
     let gv;
     if (!objet) gv = forme.forme.replace(/ ?\{O\}/, '');
@@ -494,6 +515,8 @@ function calculer(nom, adj, index, F, reglages) {
                        : { hyperonyme: null, aspect: t.aspectObtenu, resume: 'aucune' };
         const r = etape4_resultat(nom, t.L, sp.aspect, sp.spec, F);
         r.specification = sp;
+        if (sp.spec) r.avant = etape4_resultat(nom, t.L, t.aspectObtenu, null, F);     // d'abord avec FAIRE
+        if (sp.spec && e1.nom && e1.nom.roles) r.ouvertes.forEach(o => { if (o.L === sp.sujet && e1.nom.roles[o.L]) o.role = e1.nom.roles[o.L]; });
         return r;
       });
       return { statut: 'ok', e1, generique, tentatives, resultats,

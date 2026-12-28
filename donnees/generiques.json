@@ -1,4 +1,9 @@
 {
  "_note": "Termes génériques de l'adjectif : ils cherchent toujours à se spécifier dans l'aspect du nom. « specifications » : les verbes qui sont une façon de le faire (on peut en ajouter). Un verbe dont l'aspect, dans le dictionnaire, contient ce terme avec le même sujet compte aussi.",
- "FAIRE": { "specifications": ["COMBATTRE"] }
+ "FAIRE": {
+  "specifications": [
+   "COMBATTRE",
+   "ÉCRIRE"
+  ]
+ }
 }

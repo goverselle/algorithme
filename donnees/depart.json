@@ -26,6 +26,13 @@
   [
    "homme",
    "curieux"
+  ],
+  [
+   "livre",
+   "courageux",
+   {
+    "a_etudier": "Pourquoi avait-il peur ?"
+   }
   ]
  ],
  "reglages": {
