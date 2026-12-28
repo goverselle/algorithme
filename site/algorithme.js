@@ -169,7 +169,10 @@ function heriter(noeud, e, chemin, index, prim, max) {
   // nouvelles lettres : W, puis Z, si elles sont libres dans l'aspect du nom ; sinon Y₁…
   const pris = new Set([...variables(((e.signification.interne || [])[0] || {}).aspect || ''), ...Object.values(table)]);
   const libres = ['W', 'Z'].filter(l => !pris.has(l));
-  for (const v of variables(pa.aspect)) if (!table[v]) table[v] = libres.length ? libres.shift() : v + indice(n.etage);
+  for (const v of variables(pa.aspect)) if (!table[v]) {
+    if (!pris.has(v)) { table[v] = v; pris.add(v); continue; }
+    const l = libres.find(x => !pris.has(x)); table[v] = l || v + indice(n.etage); if (l) pris.add(l);
+  }
   n.entree = parent; n.etat = 'ok';
   n.aspect = renommer(pa.aspect, table);
   n.args = [...new Set(Object.values(table).filter(v => variables(n.aspect).includes(v)))];
@@ -231,7 +234,10 @@ function aspectHerite(e, index) {
   if (cParent && cEnfant) table[cParent] = cEnfant;
   const pris = new Set([...variables(propre.aspect || ''), ...Object.values(table)]);
   const libres = ['W', 'Z'].filter(l => !pris.has(l));
-  for (const v of variables(pa.aspect)) if (!table[v]) table[v] = libres.length ? libres.shift() : v + '′';
+  for (const v of variables(pa.aspect)) if (!table[v]) {      // la même lettre si elle est libre, sinon W, Z
+    if (!pris.has(v)) { table[v] = v; pris.add(v); continue; }
+    const l = libres.find(x => !pris.has(x)); table[v] = l || v + '′'; if (l) pris.add(l);
+  }
   return { de: e.est_un, aspect: renommer(pa.aspect, table), cellule: cEnfant };
 }
 
