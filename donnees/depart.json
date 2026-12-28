@@ -110,8 +110,169 @@
    "sacrifice",
    "généreux",
    {
-    "aspect": "Z AVOIR BESOIN DE Y DC X SACRIFIER Y À Z",
+    "aspect": "Z AVOIR BESOIN DE Y DC X SACRIFIER Y POUR Z",
     "par": "DONNER"
+   }
+  ],
+  [
+   "déclaration",
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE DÉCLARER PT X DÉCLARER",
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de déclarer, pourtant il a déclaré."
+   }
+  ],
+  [
+   "tentative",
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE TENTER PT X TENTER",
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de tenter, pourtant il a tenté."
+   }
+  ],
+  [
+   "partage",
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE PARTAGER PT X PARTAGER",
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de partager, pourtant il a partagé."
+   }
+  ],
+  [
+   "interdiction",
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE INTERDIRE PT X INTERDIRE",
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur d'interdire, pourtant il a interdit."
+   }
+  ],
+  [
+   "partage",
+   "généreux",
+   {
+    "aspect": "Z AVOIR BESOIN DE Y DC X PARTAGER Y AVEC Z",
+    "par": "DONNER"
+   }
+  ],
+  [
+   "déclaration",
+   "généreux",
+   {
+    "statut": "pas d'enclenchement"
+   }
+  ],
+  [
+   "tentative",
+   "généreux",
+   {
+    "statut": "pas d'enclenchement"
+   }
+  ],
+  [
+   "interdiction",
+   "généreux",
+   {
+    "statut": "à compléter"
+   }
+  ],
+  [
+   "déclaration",
+   "douloureux",
+   {
+    "aspect": "X DÉCLARER DC X AVOIR MAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "tentative",
+   "douloureux",
+   {
+    "aspect": "X TENTER DC X AVOIR MAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "partage",
+   "douloureux",
+   {
+    "aspect": "X PARTAGER DC X AVOIR MAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "interdiction",
+   "douloureux",
+   {
+    "aspect": "X INTERDIRE DC X AVOIR MAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "déclaration",
+   "habituel",
+   {
+    "aspect": "X DÉCLARER DC DÉCLARER ÊTRE NORMAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "tentative",
+   "habituel",
+   {
+    "aspect": "X TENTER DC TENTER ÊTRE NORMAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "partage",
+   "habituel",
+   {
+    "aspect": "X PARTAGER DC PARTAGER ÊTRE NORMAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "interdiction",
+   "habituel",
+   {
+    "aspect": "X INTERDIRE DC INTERDIRE ÊTRE NORMAL",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "déclaration",
+   "compulsif",
+   {
+    "aspect": "NEG X VOULOIR DÉCLARER PT NEG X POUVOIR S'EMPÊCHER DÉCLARER",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "tentative",
+   "compulsif",
+   {
+    "aspect": "NEG X VOULOIR TENTER PT NEG X POUVOIR S'EMPÊCHER TENTER",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "partage",
+   "compulsif",
+   {
+    "aspect": "NEG X VOULOIR PARTAGER PT NEG X POUVOIR S'EMPÊCHER PARTAGER",
+    "par": "FAIRE"
+   }
+  ],
+  [
+   "interdiction",
+   "compulsif",
+   {
+    "aspect": "NEG X VOULOIR INTERDIRE PT NEG X POUVOIR S'EMPÊCHER INTERDIRE",
+    "par": "FAIRE"
    }
   ]
  ]

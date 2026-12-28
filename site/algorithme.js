@@ -75,10 +75,12 @@ const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet =
 
 function calculer(motNom, motAdj, dico) {
   const en0 = entree(dico, motNom), en = en0 && en0.commeNom ? { ...en0, ...en0.commeNom } : en0, ea = entree(dico, motAdj), manque = [];
-  const N = en && lireAspect(en.aspect || ''), D = ea && lireAspect(ea.aspect || '');
+  let N = en && lireAspect(en.aspect || ''); const D = ea && lireAspect(ea.aspect || '');
+  const acte = en && en.bloc && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom BLOC tiré d'un verbe : le tout renvoie à ce verbe
+  const illisible = !N && !!acte && !!en.aspect;                                // aspect sans X ni Z (INTERDICTION : VOULOIR PT NEG AVOIR LE DROIT) : le verbe peut suffire
+  if (illisible) N = { A: {}, B: {} };
   if (!N) manque.push(`aspect de ${motNom}`); if (!D) manque.push(`aspect de ${motAdj}`);
   const cel = en && (en.cellules || [])[0];
-  const acte = en && en.bloc && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom BLOC tiré d'un verbe : le tout renvoie à ce verbe
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
@@ -94,7 +96,9 @@ function calculer(motNom, motAdj, dico) {
     const ss = S.filter(s => /^[XZ]/.test(s.sujet) && (c ? s.objet === c : /^[YW]/.test(s.objet || '')) && !s.prep), ev = entree(dico, acte);
     const debut = `${motNom} est un BLOC, le verbe ${acte} substantivé`;
     const mettre = (s, ok, raison, garde) => { H = s.verbe; lien = ok; essais.push({ cellule: H, acte: true, lettre: s.objet, garde, ok, lien, raison: `${debut}, ${raison}` }); return ok; };
-    const herite = s => faconDe(acte, s.verbe, dico), dansNom = s => [N.A, N.B].find(x => x.objet && !x.prep && !x.neg && !x.modal
+    const herite = s => faconDe(acte, s.verbe, dico), g = ev && ev.estUn && genreDe(ev).verbe,
+      specifique = s => !!g && g !== s.verbe && faconDe(s.verbe, g, dico) === true,      // DONNER est une façon de FAIRE ; AVOIR ne l'est pas
+      dansNom = s => specifique(s) && [N.A, N.B].find(x => x.objet && !x.prep && !x.neg && !x.modal
       && ((ev && ev.cellules) || []).includes(x.sujet) && (x.verbe === s.verbe || faconDeObjet(x.verbe, s.verbe, dico)));
     const nie = !c && ss.find(s => s.neg && !s.modal && (herite(s) || dansNom(s)));
     if (nie) return mettre(nie, false, `mais ${motAdj} dit que l'acte n'est pas fait : ${ecrire(nie)}`);
@@ -102,8 +106,7 @@ function calculer(motNom, motAdj, dico) {
     for (const s of ss) if (!s.neg && dansNom(s)) return mettre(s, true, `et ${s.verbe} est dans ${motNom} : ${ecrire(dansNom(s))}`, true);
     const s = ss.find(x => aDesFacons(x.verbe, dico)); if (!s) return false;
     if (faconDe(acte, s.verbe, dico) === null) { inconnus.add(acte); return mettre(s, false, `et on ne sait pas si ${acte} hérite de ${s.verbe}`); }
-    const g = ev.estUn && genreDe(ev).verbe, precis = g && g !== s.verbe && faconDe(s.verbe, g, dico);
-    return mettre(s, false, precis ? `mais ${acte} hérite seulement de ${g} : ${s.verbe} est plus spécifique que ${g}, et on ne le trouve pas dans ${motNom}`
+    return mettre(s, false, specifique(s) ? `mais ${acte} hérite seulement de ${g} : ${s.verbe} est plus spécifique que ${g}, et on ne le trouve pas dans ${motNom}`
       : `et ${acte} n'hérite pas de ${s.verbe}`);
   }
 
@@ -139,6 +142,7 @@ function calculer(motNom, motAdj, dico) {
   }
   if (acte && !essais.some(x => x.ok) && ea.cellules.every(c => /^[XZ]/.test(c))) parVerbe();          // l'adjectif n'ouvre pas Y (GÉNÉREUX)
   const e = essais[essais.length - 1];
+  if (!e.ok && illisible && essais.some(x => x.acte)) return { statut: 'à compléter', essais, manque: [`qui est X, qui est Z dans l'aspect de ${motNom}`] };
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
@@ -159,7 +163,9 @@ function calculer(motNom, motAdj, dico) {
     r.acte = acte;
     r.accompli = [acte];                                              // les verbes de l'acte accompli : passé composé dans la phrase
     r.specification = { de: H, en: acte, segment: 'nom' };
-    const ec = s => s.verbe === H ? ecrire(e.garde ? { ...s, verbe: acte } : { ...s, verbe: acte, objet: null, prep: null }) : ecrire(s, e.garde ? {} : { [e.lettre]: acte });
+    // l'autre participant prend la préposition du verbe : DONNER Y À Z, mais PARTAGER Y AVEC Z
+    const pg = ((entree(dico, acte) || {}).gabarit || '').match(/ [YW] (\S+) [XZ]$/), reste = s => (pg ? (s.reste || '').replace(/^ \S+ (?=[XZ]$)/, ` ${pg[1]} `) : s.reste);
+    const ec = s => s.verbe === H ? ecrire(e.garde ? { ...s, verbe: acte, reste: reste(s) } : { ...s, verbe: acte, objet: null, prep: null }) : ecrire(s, e.garde ? {} : { [e.lettre]: acte });
     r.general = r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (o) {
     const enA = o === N.A;
