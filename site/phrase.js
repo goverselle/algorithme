@@ -51,7 +51,8 @@ function avecPrep(prep, txt) {
   return p + ' ' + cadre + mots;
 }
 
-function phrase(aspect, nom, L, dico, aspectAdj) {
+// acte : le verbe d'un nom BLOC (CHOIX : CHOISIR) ; le nom présente l'acte comme accompli, donc passé composé
+function phrase(aspect, nom, L, dico, aspectAdj, acte) {
   const M = (nom || '').toUpperCase(), manque = [], vus = new Set();
   const t = couper(aspect || '');
   if (!t) return { ok: false, manque: ['aspect illisible'] };
@@ -113,7 +114,7 @@ function phrase(aspect, nom, L, dico, aspectAdj) {
   const rendre = texte => {
     const s = segment(texte, M, dico, manque); if (!s) return null;
     const su = sujet(s.sujet, false), ob = objet(s);
-    return su + ' ' + verbe(s, s.perf ? 'passé composé' : 'présent', ob.clitique) + (ob.apres ? ' ' + ob.apres : '');
+    return su + ' ' + verbe(s, s.perf || (acte && s.verbe === acte && !s.modal) ? 'passé composé' : 'présent', ob.clitique) + (ob.apres ? ' ' + ob.apres : '');
   };
   const a = rendre(t.A), b = rendre(t.B);
   if (!a || !b || manque.length) return { ok: false, manque: [...new Set(manque)] };

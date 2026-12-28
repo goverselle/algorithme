@@ -32,30 +32,41 @@
    "réponse",
    "courageux",
    {
-    "aspect": "X AVOIR PEUR (X DIRE RÉPONSE) PT X DIRE RÉPONSE"
+    "aspect": "X AVOIR PEUR DE RÉPONDRE PT X RÉPONDRE",
+    "attendu": "Quelqu'un a peur de répondre, pourtant il a répondu."
    }
   ],
   [
    "décision",
    "courageux",
    {
-    "aspect": "X AVOIR PEUR DE DÉCIDER PT X DÉCIDER"
+    "aspect": "X AVOIR PEUR DE DÉCIDER PT X DÉCIDER",
+    "attendu": "Quelqu'un a peur de décider, pourtant il a décidé."
    }
   ],
   [
    "choix",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE CHOISIR PT X CHOISIR",
+    "attendu": "Quelqu'un a peur de choisir, pourtant il a choisi."
+   }
   ],
   [
    "refus",
    "courageux",
    {
-    "aspect": "X AVOIR PEUR DE REFUSER PT X REFUSER"
+    "aspect": "X AVOIR PEUR DE REFUSER PT X REFUSER",
+    "attendu": "Quelqu'un a peur de refuser, pourtant il a refusé."
    }
   ],
   [
    "sacrifice",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE SACRIFIER PT X SACRIFIER",
+    "attendu": "Quelqu'un a peur de sacrifier, pourtant il a sacrifié."
+   }
   ],
   [
    "vent",

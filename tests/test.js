@@ -26,7 +26,8 @@ const apos = s => s.replace(/’/g, "'");
   const AUTRES = [
     ['livre', 'anonyme', { aspect: 'PERF (X ÉCRIRE LIVRE) PT NEG PERF (X SIGNER LIVRE)' }],
     ['refus', 'habituel', { aspect: 'X REFUSER DC REFUSER ÊTRE NORMAL' }],
-    ['réponse', 'douloureux', { aspect: 'X DIRE RÉPONSE DC X AVOIR MAL' }],
+    ['réponse', 'douloureux', { aspect: 'X RÉPONDRE DC X AVOIR MAL' }],
+    ['preuve', 'courageux', { aspect: 'X AVOIR PEUR DE PROUVER PT X PROUVER', attendu: "Quelqu'un a peur de prouver, pourtant il a prouvé." }],
     ['homme', 'généreux', { aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
     ['homme', 'vacant', { lien: false }],
     ['vent', 'courageux', { statut: "pas d'enclenchement" }],
@@ -42,7 +43,7 @@ const apos = s => s.replace(/’/g, "'");
       if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment === 'nom' ? 'verbe du nom' : r.specification.segment + ' du nom'})`);
       for (const [k, a] of [['général', r.general], ['précis', r.precis]]) {
         if (k === 'précis' && a === r.general) continue;
-        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect);
+        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect, r.acte);
         console.log(`   ${k} : ${a}\n      ${p.ok ? p.simple : 'phrase à compléter : ' + p.manque.join(' ; ')}`);
         finale = p.ok ? p.simple : null;
       }

@@ -142,7 +142,7 @@
   function resultatListe(s) {
     const C = s.calcul || {};
     if (C.statut !== 'réussi') return '';
-    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect);
+    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, C.acte);
     return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
   }
 
@@ -190,12 +190,12 @@
   const motOuTexte = m => (/^[A-ZÀ-Ý' ]+$/.test(m) ? lienMot(m) : esc(m));
 
   function etapesHTML(s) {
-    const C = s.calcul, nm = s.nom, adj = s.adjectif, eN = DICO[nm.toUpperCase()], eA = DICO[adj.toUpperCase()], out = [];
+    const C = s.calcul, nm = s.nom, adj = s.adjectif, eN0 = DICO[nm.toUpperCase()], eN = eN0 && eN0.commeNom ? { ...eN0, ...eN0.commeNom } : eN0, eA = DICO[adj.toUpperCase()], out = [];
     // 1. Les deux aspects, lus dans le dictionnaire
     const colNom = `<div class="algo-col">${lienMot(nm)} <span class="cat-badge">nom</span><br>`
       + (!eN ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eN.aspect, a => formule(a, [], [], eN.cellules || []))
-          + `<p class="algo-msg">${eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>`) + '</div>';
+          + `<p class="algo-msg">${eN.bloc ? `cellule : BLOC · nom de : ${champ(eN.nomDe, v => lienMot(v, v.toLowerCase()))}` : eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>`) + '</div>';
     const colAdj = `<div class="algo-col">${lienMot(adj)} <span class="cat-badge">adjectif</span><br>`
       + (!eA ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eA.aspect, a => formule(a, eA.cellules || []))
@@ -215,7 +215,7 @@
     out.push(section(3, 'Spécification'));
     const sp = C.specification;
     if (sp && sp.segment === 'nom') {
-      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${lienMot(nm)} est le nom de ${lienMot(sp.en)}, et ${lienMot(sp.en)} est une façon de ${esc(sp.de)}.</li>`, true));
+      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${lienMot(nm)} est le nom de ${lienMot(sp.en)}, et ${lienMot(sp.en)} hérite de ${esc(sp.de)}.</li>`, true));
     } else if (sp) {
       const m = eN.aspect.match(/^(.*?) (DC|PT) (.*)$/);
       const seg = (t, on) => `<span class="${on ? 'algo-seg' : ''}">${formule(t, [], [], [], sp.en)}</span>`;
@@ -233,7 +233,7 @@
     for (const [titre, aspect] of lignes) {
       if (lignes.length > 1) out.push(`<div class="algo-par">${esc(titre)}</div>`);
       out.push(`<div class="algo-sous">${formule(aspect, [], [{ mot: NOM, L: C.par }])}</div>`);
-      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect);
+      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.acte);
       out.push(p.ok ? grand(cadres(p.texte)) : `<p class="algo-pasdephrase">Phrase à compléter : il manque ${p.manque.map(motOuTexte).join(' ; ')}.</p>`);
       const ouvertes = new Map([...((p.ok && p.texte) || '').matchAll(/⟦o:([^|]*)\|([^⟧]*)⟧/g)].reverse().map(m => [m[1], m[2]]));
       out.push([...ouvertes].reverse().map(([L, w]) => `<p class="algo-msg">${formule(L, [], [], [L])} = ${esc(w[0].toLowerCase() + w.slice(1))} : pour que l’énoncé existe, ${esc(L)} est rempli par un pronom indéfini.</p>`).join(''));

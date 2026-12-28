@@ -7,15 +7,19 @@ function construireDico(entrees) {
   const dico = {};
   for (const e of entrees || []) {
     const sig = e.signification || {}, a = (sig.interne || [])[0] || null;
-    let cellules = null;
-    if (a && Array.isArray(a.priorite) && a.priorite.length) cellules = a.priorite.flat();
-    else if (a && Array.isArray(a.cellules)) {
-      const c = a.cellules.filter(x => x !== 'BLOC');
-      cellules = c.length === 1 ? c : null;
-    }
+    const cellulesDe = x => {
+      if (!x) return null;
+      if (Array.isArray(x.priorite) && x.priorite.length) return x.priorite.flat();
+      const c = (x.cellules || []).filter(y => y !== 'BLOC');
+      return c.length === 1 ? c : null;
+    };
+    const cellules = cellulesDe(a), estBloc = x => !!x && (x.cellules || []).includes('BLOC');
+    const n = (sig.interne || []).find(x => x.categorie === 'nom');      // un mot à la fois adjectif et nom (MORT) : sa face de nom
     dico[e.headword.toUpperCase()] = {
       aspect: a && a.aspect ? a.aspect.replace(/\*/g, '') : null,
       cellules,
+      bloc: estBloc(a),                 // le nom nomme toute la situation
+      commeNom: n && n !== a ? { aspect: n.aspect.replace(/\*/g, ''), cellules: cellulesDe(n), bloc: estBloc(n) } : null,
       estUn: e.est_un || null,
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
       quasiBlocs: (sig.externe || []).map(q => q.quasibloc).filter(Boolean),

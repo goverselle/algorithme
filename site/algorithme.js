@@ -74,12 +74,12 @@ function origine(N, cel, H, prep, dico, inconnus) {
 const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
 
 function calculer(motNom, motAdj, dico) {
-  const en = entree(dico, motNom), ea = entree(dico, motAdj), manque = [];
+  const en0 = entree(dico, motNom), en = en0 && en0.commeNom ? { ...en0, ...en0.commeNom } : en0, ea = entree(dico, motAdj), manque = [];
   const N = en && lireAspect(en.aspect || ''), D = ea && lireAspect(ea.aspect || '');
   if (!N) manque.push(`aspect de ${motNom}`); if (!D) manque.push(`aspect de ${motAdj}`);
   const cel = en && (en.cellules || [])[0];
-  const acte = en && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom d'acte se calcule par son verbe, même sans cellule
-  if (N && !cel && !acte) manque.push(`cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
+  const acte = en && en.bloc && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom BLOC tiré d'un verbe : le tout renvoie à ce verbe
+  if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
   let o = null, H = null, parActe = false, generique = false, lien = true;
@@ -97,7 +97,7 @@ function calculer(motNom, motAdj, dico) {
         if (objet && !f.prep && acte) {                               // le nom nomme-t-il une façon de h ?
           const fa = faconDe(acte, h, dico);
           if (fa === null && gen) inconnus.add(acte);
-          if (fa) { lien = parActe = true; H = h; raison = `${motNom} est le nom de ${acte}, qui est une façon de ${h}`; break; }
+          if (fa) { lien = parActe = true; H = h; raison = `${motNom} est un BLOC, le nom de ${acte}, et ${acte} hérite de ${h}`; break; }
         }
         if (objet && cel) {                                           // h, ou une façon de h, a-t-il l'objet que nomme le nom ?
           const s = origine(N, cel, h, f.prep, dico, gen ? inconnus : new Set());
@@ -113,7 +113,7 @@ function calculer(motNom, motAdj, dico) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
         if (exige) H = exige;
         raison = !exige ? `aucun verbe de ${motAdj} (${verbes}) ne se retrouve dans ${motNom}` : inconnus.size ? 'on ne sait pas'
-          : !cel ? `${motNom} n'est pas le nom d'une façon de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
+          : !cel ? `${motNom} est un BLOC, le nom de ${acte}, et ${acte} n'hérite pas de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
       }
     }
     essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
@@ -136,6 +136,7 @@ function calculer(motNom, motAdj, dico) {
     }
   } else if (parActe) {
     // Nom d'acte : H Y devient le verbe du nom, dans les deux segments
+    r.acte = acte;
     r.specification = { de: H, en: acte, segment: 'nom' };
     const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { ...g, [e.cellule]: acte });
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
