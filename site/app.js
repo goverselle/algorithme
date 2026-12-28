@@ -138,6 +138,14 @@
   }
 
   // ------------------------------------------------------------ écran 1
+  // Le résultat du calcul, visible dès la liste : la phrase, ou l'enchaînement s'il manque des formes
+  function resultatListe(s) {
+    const C = s.calcul || {};
+    if (C.statut !== 'réussi') return '';
+    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect);
+    return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
+  }
+
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase();
     const groupes = {};
@@ -163,7 +171,7 @@
           av = `<span class="algo-badge algo-badge--${k}">${esc(note.avis)}</span>`;
         }
         if (aspectChange(s)) av += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
-        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${ac}${av}</li>`;
+        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${ac}${av}${resultatListe(s)}</li>`;
       }).join('') + '</ul></div>').join('');
     $('groupes').innerHTML = html || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
   }

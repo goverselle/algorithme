@@ -145,3 +145,7 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-tentative > summary[data-tip] { cursor: pointer; }
 
 .algo-badge--spec { border-color: #d4a400; color: #8a6a00; background: #fff6d6; }
+
+/* Le résultat du calcul, sous chaque syntagme de la liste */
+.algo-liste-resultat { margin: 4px 0 10px; line-height: 1.7; overflow-wrap: anywhere; }
+.algo-groupe .algo-badge { display: inline-block; }   /* passe à la ligne sur téléphone */
