@@ -84,6 +84,35 @@
   [
    "argent",
    "courageux"
+  ],
+  [
+   "réponse",
+   "généreux",
+   {
+    "statut": "pas d'enclenchement"
+   }
+  ],
+  [
+   "décision",
+   "généreux",
+   {
+    "statut": "pas d'enclenchement"
+   }
+  ],
+  [
+   "choix",
+   "généreux",
+   {
+    "statut": "pas d'enclenchement"
+   }
+  ],
+  [
+   "sacrifice",
+   "généreux",
+   {
+    "aspect": "Z AVOIR BESOIN DE Y DC X SACRIFIER Y À Z",
+    "par": "DONNER"
+   }
   ]
  ]
 }

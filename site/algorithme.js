@@ -13,7 +13,7 @@ function lireSegment(t) {
   const s = { neg: false, perf: false, modal: null };
   let m;
   if (/^NEG /.test(t)) { s.neg = true; t = t.slice(4); }
-  if ((m = t.match(/^PERF \((.*)\)$/))) { s.perf = true; t = m[1]; if (/^NEG /.test(t)) { s.neg = true; t = t.slice(4); } }
+  if ((m = t.match(/^PERF ?\((.*)\)$/))) { s.perf = true; t = m[1]; if (/^NEG /.test(t)) { s.neg = true; t = t.slice(4); } }
   m = t.match(new RegExp(`^(${LETTRE}) (.*)$`)); if (!m) return null;
   s.sujet = m[1]; let r = m[2];
   if ((m = r.match(MODAUX))) { s.modal = m[1]; r = r.replace(MODAUX, ''); }
@@ -84,20 +84,33 @@ function calculer(motNom, motAdj, dico) {
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
   let o = null, H = null, generique = false, lien = true;
 
+  // L'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe (acte).
+  // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
+  //   a. dans le verbe, s'il hérite de H : une façon de « H » (REFUSER : FAIRE) prend la place de H Y ; une façon de « H Y » (RENDRE : DONNER Y) garde son objet ;
+  //   b. sinon dans l'aspect du nom : H, ou une façon de « H Y », fait par celui que désigne le verbe (SACRIFICE : Z DONNER Y À X, SACRIFIER désigne Z).
+  // Un verbe qui hérite seulement de FAIRE ne suffit pas si H est plus spécifique (DONNER) : échec.
+  // c : la cellule de l'adjectif ; sans c (l'adjectif n'ouvre pas Y), l'acte ne doit pas être nié par l'adjectif (NEG X FAIRE Y)
+  function parVerbe(c) {
+    const ss = S.filter(s => /^[XZ]/.test(s.sujet) && (c ? s.objet === c : /^[YW]/.test(s.objet || '')) && !s.prep), ev = entree(dico, acte);
+    const debut = `${motNom} est un BLOC, le verbe ${acte} substantivé`;
+    const mettre = (s, ok, raison, garde) => { H = s.verbe; lien = ok; essais.push({ cellule: H, acte: true, lettre: s.objet, garde, ok, lien, raison: `${debut}, ${raison}` }); return ok; };
+    const herite = s => faconDe(acte, s.verbe, dico), dansNom = s => [N.A, N.B].find(x => x.objet && !x.prep && !x.neg && !x.modal
+      && ((ev && ev.cellules) || []).includes(x.sujet) && (x.verbe === s.verbe || faconDeObjet(x.verbe, s.verbe, dico)));
+    const nie = !c && ss.find(s => s.neg && !s.modal && (herite(s) || dansNom(s)));
+    if (nie) return mettre(nie, false, `mais ${motAdj} dit que l'acte n'est pas fait : ${ecrire(nie)}`);
+    for (const s of ss) if (herite(s)) return mettre(s, true, `et ${acte} hérite de ${s.verbe}`, faconDeObjet(acte, s.verbe, dico) === true);
+    for (const s of ss) if (!s.neg && dansNom(s)) return mettre(s, true, `et ${s.verbe} est dans ${motNom} : ${ecrire(dansNom(s))}`, true);
+    const s = ss.find(x => aDesFacons(x.verbe, dico)); if (!s) return false;
+    if (faconDe(acte, s.verbe, dico) === null) { inconnus.add(acte); return mettre(s, false, `et on ne sait pas si ${acte} hérite de ${s.verbe}`); }
+    const g = ev.estUn && genreDe(ev).verbe, precis = g && g !== s.verbe && faconDe(s.verbe, g, dico);
+    return mettre(s, false, precis ? `mais ${acte} hérite seulement de ${g} : ${s.verbe} est plus spécifique que ${g}, et on ne le trouve pas dans ${motNom}`
+      : `et ${acte} n'hérite pas de ${s.verbe}`);
+  }
+
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
-    // Avant Y, l'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe. Si ce verbe hérite du verbe H dont Y est l'objet (FAIRE),
-    // l'enclenchement se fait par H : c'est le verbe qu'on fait, pas le nom (X FAIRE Y devient X REFUSER).
-    if (acte && !/^[XZ]/.test(c)) {
-      const hs = [...new Set(S.filter(s => s.objet === c && !s.prep).map(s => s.verbe))], h = hs.find(v => faconDe(acte, v, dico));
-      if (h) { H = h; lien = true; essais.push({ cellule: h, acte: true, lettre: c, ok: true, lien, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, et ${acte} hérite de ${h}` }); break; }
-      const q = hs.find(v => aDesFacons(v, dico));
-      if (q) {
-        const inconnu = faconDe(acte, q, dico) === null; if (inconnu) inconnus.add(acte);
-        essais.push({ cellule: q, acte: true, lettre: c, ok: false, lien: false, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, ${inconnu ? `et on ne sait pas si ${acte} hérite de ${q}` : `et ${acte} n'hérite pas de ${q}`}` });
-      }
-    }
+    if (acte && !/^[XZ]/.test(c) && parVerbe(c)) break;       // avant Y : le verbe substantivé
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
       // Le lien : un verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
@@ -124,6 +137,7 @@ function calculer(motNom, motAdj, dico) {
     }
     essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
   }
+  if (acte && !essais.some(x => x.ok) && ea.cellules.every(c => /^[XZ]/.test(c))) parVerbe();          // l'adjectif n'ouvre pas Y (GÉNÉREUX)
   const e = essais[essais.length - 1];
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = { [e.lettre || e.cellule]: M };
@@ -145,7 +159,7 @@ function calculer(motNom, motAdj, dico) {
     r.acte = acte;
     r.accompli = [acte];                                              // les verbes de l'acte accompli : passé composé dans la phrase
     r.specification = { de: H, en: acte, segment: 'nom' };
-    const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { [e.lettre]: acte });
+    const ec = s => s.verbe === H ? ecrire(e.garde ? { ...s, verbe: acte } : { ...s, verbe: acte, objet: null, prep: null }) : ecrire(s, e.garde ? {} : { [e.lettre]: acte });
     r.general = r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (o) {
     const enA = o === N.A;

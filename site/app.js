@@ -141,6 +141,7 @@
   // Le résultat du calcul, visible dès la liste : la phrase, ou l'enchaînement s'il manque des formes
   function resultatListe(s) {
     const C = s.calcul || {};
+    if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut !== 'réussi') return '';
     const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, C.accompli);
     return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
@@ -149,10 +150,13 @@
   // Dans la liste, les syntagmes d'un adjectif sont rangés par chemin
   const CHEMINS = [
     ['X', 'Enclenchement par X'], ['Z', 'Enclenchement par Z'],
-    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un verbe substantivé, et ce verbe hérite de FAIRE.'],
+    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un verbe substantivé, et '],
+    ['verbe échoué', 'Échec de l’enclenchement par verbe substantivé'],
     ['Y', 'Enclenchement par Y'], ['W', 'Enclenchement par W'],
     ['à compléter', 'À compléter'], ["pas d'enclenchement", 'Pas d’enclenchement']];
-  const cheminDe = C => (C.statut !== 'réussi' ? C.statut : C.acte ? 'verbe' : C.par[0]);
+  const noteVerbe = cs => [...new Set(cs.map(C => (/ hérite de /.test(C.essais[C.essais.length - 1].raison) ? `ce verbe hérite de ${C.par}` : `on trouve ${C.par} dans le nom`)))].join(', ou ');
+  const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
+  const cheminDe = C => (echecVerbe(C) ? 'verbe échoué' : C.statut !== 'réussi' ? C.statut : C.acte ? 'verbe' : C.par[0]);
 
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase();
@@ -164,7 +168,7 @@
     const html = Object.keys(groupes).sort((a, b) => a.localeCompare(b, 'fr')).map(adj =>
       `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div>` +
       CHEMINS.map(([k, titre, note]) => [titre, note, groupes[adj].filter(i => cheminDe(liste[i].calcul || {}) === k)]).filter(g => g[2].length).map(([titre, note, membres]) =>
-      `<h3 class="algo-chemin">${esc(titre)}</h3>${note ? `<p class="algo-msg">${esc(note)}</p>` : ''}<ul>` +
+      `<h3 class="algo-chemin">${esc(titre)}</h3>${note ? `<p class="algo-msg">${esc(note + noteVerbe(membres.map(i => liste[i].calcul)))}.</p>` : ''}<ul>` +
       membres.map(i => {
         const s = liste[i], note = D.store.notes[cle(s)];
         const C = s.calcul || {};
@@ -213,7 +217,7 @@
     // 2. Enclenchement
     out.push(section(2, 'Enclenchement', (C.essais || []).length ? '<button class="filter-btn" id="tout-deplier">Tout déplier</button>' : ''));
     for (const e of C.essais || [])
-      out.push(pli(`${e.acte ? `Enclenchement par verbe substantivé (qui hérite de ${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
+      out.push(pli(`${e.acte ? `Enclenchement par verbe substantivé (${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
     if (C.statut === 'à compléter') out.push(`<p><b>À compléter.</b> Il manque : ${(C.manque || []).map(motOuTexte).join(' ; ')}.</p>`);
     if (C.statut === "pas d'enclenchement") out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut !== 'réussi') return out.join('');
@@ -222,7 +226,7 @@
     out.push(section(3, 'Spécification'));
     const sp = C.specification;
     if (sp && sp.segment === 'nom') {
-      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${lienMot(nm)} est le nom de ${lienMot(sp.en)}, et ${lienMot(sp.en)} hérite de ${esc(sp.de)}.</li>`, true));
+      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${esc(Maj(C.essais[C.essais.length - 1].raison))}.</li>`, true));
     } else if (sp) {
       const m = eN.aspect.match(/^(.*?) (DC|PT) (.*)$/);
       const seg = (t, on) => `<span class="${on ? 'algo-seg' : ''}">${formule(t, [], [], [], sp.en)}</span>`;

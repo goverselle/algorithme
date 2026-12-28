@@ -19,6 +19,8 @@ const apos = s => s.replace(/’/g, "'");
     entrees = await r.json(); source = 'GitHub';
   } catch (e) { entrees = JSON.parse(fs.readFileSync(process.env.ALGO_DICO || LOCAL, 'utf8')); source = 'clone local (' + e.message + ')'; }
   const dico = construireDico(entrees);
+  // Pas encore de nom tiré de RENDRE dans le dictionnaire : un nom fictif vérifie « une façon de DONNER Y »
+  dico['(NOM DE RENDRE)'] = { aspect: dico.RENDRE.aspect, cellules: null, bloc: true, nomDe: 'RENDRE', quasiBlocs: [] };
   const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
   console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
   let echecs = 0;
@@ -29,6 +31,9 @@ const apos = s => s.replace(/’/g, "'");
     ['réponse', 'douloureux', { aspect: 'X RÉPONDRE DC X AVOIR MAL' }],
     ['preuve', 'courageux', { aspect: 'X AVOIR PEUR DE PROUVER PT X PROUVER', attendu: "Quelqu'un avait peur de prouver, pourtant il a prouvé." }],
     ['mort', 'courageux', { statut: "pas d'enclenchement" }],
+    ['(nom de rendre)', 'généreux', { par: 'DONNER', aspect: 'Z AVOIR BESOIN DE Y DC X RENDRE Y À Z' }],
+    ['sacrifice', 'avare', { statut: "pas d'enclenchement" }],   // l'adjectif nie l'acte
+    ['décision', 'compulsif', { aspect: "NEG X VOULOIR DÉCIDER PT NEG X POUVOIR S'EMPÊCHER DÉCIDER" }],
     ['homme', 'généreux', { aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
     ['homme', 'vacant', { lien: false }],
     ['vent', 'courageux', { statut: "pas d'enclenchement" }],
