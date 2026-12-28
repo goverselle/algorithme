@@ -227,7 +227,7 @@
             : 'Pas de terme générique à spécifier dans ' + esc(r.adjectif) + '.'}</li>`;
           const rr = C.resultats.find(x => x.L === t.L);
           c += `<li>${/^[XZ]/.test(t.L) && nm ? 'e' : 'd'}. Aspect obtenu : ${formule(t.aspectObtenu || '', (rr || { ouvertes: [] }).ouvertes.map(o => o.L), [{ mot: nm ? nm.toUpperCase() : 'UN', L: t.L }])}</li>`;
-          if (rr) c += rr.ouvertes.map(o => `<li>Reste ouvert : ${formule(o.L, [o.L])}.${o.question ? ' ' + esc(o.question) + ' La suite de la phrase peut le dire.' : ''}</li>`).join('');
+          if (rr) c += rr.ouvertes.map(o => `<li>${formule(o.L, [], [], [o.L])} = <span class="cell cell--nom ${coul(o.L)}">${/^[XZ]/.test(o.L) ? 'quelqu’un' : 'quelque chose'}</span> : pour que l’énoncé existe, ${esc(o.L)} doit être rempli, ici par un pronom indéfini.</li>`).join('');
         }
         const chemin = t.chemin && t.chemin.length ? `<p>Chemin d’héritage : ${lienMot(nm)} → ${t.chemin.map(x => lienMot(x, nomCourt(x))).join(' → ')}</p>` : '';
         if (t.pAdj) c += `<li><details class="algo-details"><summary>Détails</summary>${chemin}${arbre(t.pAdj, t.terme)}${t.pNom ? arbre(t.pNom, t.terme) : ''}</details></li>`;
