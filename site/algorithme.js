@@ -2,12 +2,13 @@
 // Un seul fichier, une fonction par étape. L'interface (app.js) ne fait qu'afficher.
 // Navigateur et Node.
 //
-//   etape1_lire     la phrase et les deux aspects (propre et hérité)
-//   ordreCellules   l'ordre des tentatives : la priorité des cellules, lue dans le dictionnaire
-//   cherche         ce que cherche une cellule (X, Z : un être ; Y, W : rien, sauf si le verbe le précise)
-//   tentative       une cellule reçoit-elle le nom ? sur quel terme ?
-//   resultat        l'aspect fils, sa phrase, ce qui reste ouvert
-//   calculer        les tentatives dans l'ordre ; arrêt à la première qui réussit
+//   etape1_lire            la phrase et les deux aspects (propre et hérité)
+//   ordreCellules          l'ordre des tentatives : la priorité des cellules, lue dans le dictionnaire
+//   tentative              étape 2 : une cellule reçoit-elle le nom ? (règle 1 : être ou non)
+//   aspectEnclenche        étape 2 : l'aspect obtenu par l'enclenchement
+//   etape3_specification   étape 3 : l'hyperonyme (FAIRE…) se spécifie-t-il dans le nom ?
+//   etape4_resultat        étape 4 : la phrase de l'aspect final
+//   calculer               enchaîne les étapes ; arrêt à la première tentative qui réussit
 
 // Du nom + adjectif à l'aspect « fils ». Fonctionne dans le navigateur et avec Node.
 function termes(aspect) {                       // coupe l'aspect en A, connecteur, B
@@ -331,7 +332,7 @@ function specification(adj, nomE, L, G, index) {
     if (!p) continue;
     const objet = (p.match(new RegExp(T + ' ([XYZW])$')) || [])[1] || null;
     if (!nomE || nomE.absent) return { terme: T, objet, spec: null };
-    const cNom = nomE.cellules[0];
+    const cNom = 'X';                                    // « une façon de FAIRE, avec X pour sujet »
     const facon = v => ((G[T] || {}).specifications || []).includes(v) || (() => {
       const e = index[v], a = e && (e.signification.interne || [])[0];
       if (!a) return false;
@@ -349,16 +350,31 @@ function specification(adj, nomE, L, G, index) {
   return null;
 }
 
-// Le résultat d'une tentative réussie : l'aspect fils, sa phrase, ce qui reste ouvert
-function resultat(nom, adj, L, F, spec) {
-  let aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, L);
-  // FAIRE Y → COMBATTRE, puis Y → COMBATTRE partout où il apparaît
-  if (spec && spec.spec) {
-    aspect = aspect.replace(new RegExp('\\b' + spec.terme + (spec.objet ? ' ' + spec.objet : '') + '\\b', 'g'), spec.spec);
-    if (spec.objet) aspect = aspect.replace(new RegExp('\\b' + spec.objet + '\\b', 'g'), spec.spec);
+// Étape 2 (fin) : l'aspect obtenu par l'enclenchement — le nom (ou « un ») prend la cellule
+function aspectEnclenche(nom, adj, L) {
+  return fils({ aspect: adj.aspect }, nom || 'UN', {}, L);
+}
+
+// Étape 3 : la spécification. Elle part de l'aspect obtenu à l'étape 2.
+// FAIRE Y → COMBATTRE, puis Y → COMBATTRE partout où il apparaît.
+function etape3_specification(nom, adj, nomE, L, aspectAvant, G, index) {
+  const sp = specification(adj, nomE, L, G, index);
+  if (!sp) return { hyperonyme: null, aspect: aspectAvant, resume: 'aucune' };
+  let aspect = aspectAvant;
+  if (sp.spec) {
+    const objet = L === sp.objet && nom ? nom.toUpperCase() : sp.objet;     // si la cellule visée est l'objet, elle est déjà remplie
+    aspect = aspect.replace(new RegExp('\\b' + sp.terme + (objet ? ' ' + objet : '') + '\\b', 'g'), sp.spec);
+    if (objet && objet === sp.objet) aspect = aspect.replace(new RegExp('\\b' + objet + '\\b', 'g'), sp.spec);
   }
+  return { hyperonyme: sp.terme, spec: sp.spec, candidats: sp.candidats || [], objet: sp.objet, aspect,
+           resume: sp.spec ? `${sp.terme} → ${sp.spec}` : 'aucune' };
+}
+
+// Étape 4 : le résultat — la phrase de l'aspect final ; une cellule restante est remplie
+// par un pronom indéfini (quelque chose, quelqu'un) pour que l'énoncé existe.
+function etape4_resultat(nom, L, aspect, spec, F) {
   const ouvertes = variables(aspect).filter(l => /^[XYZW]$/.test(l));
-  return { L, aspect, enchainement: enchainement(aspect, nom, F, L, spec && spec.spec), ouvertes: ouvertes.map(o => ({ L: o, question: question(aspect, o, nom, F) })) };
+  return { L, aspect, enchainement: enchainement(aspect, nom, F, L, spec), ouvertes: ouvertes.map(o => ({ L: o })) };
 }
 
 // « De quoi a-t-il peur ? » : lue dans la table (questions par verbe), sinon rien
@@ -403,7 +419,7 @@ function enchainement(aspect, nom, F, cellNom, spec) {
     const tok0 = cellNom || '';
     if (spec && tok === spec) return { mots: spec.toLowerCase() };   // « a peur de combattre »
     if (NOM && tok === NOM) {
-      if (role === 'sujet') return { mots: premier ? `⟦p:${tok0}|${article(nom, F)} ${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
+      if (role === 'sujet') return { mots: premier ? `⟦p:${tok0}|${voyelle(nom) ? 'l’' : genre === 'f' ? 'la ' : 'le '}${nom.toLowerCase()}⟧` : (genre === 'f' ? 'elle' : 'il') };
       if (premier) { const n = nom.toLowerCase(); return { mots: `⟦p:${tok0}|${voyelle(n) ? 'l’' + n : (genre === 'f' ? 'la ' : 'le ') + n}⟧` }; }
       return { clitique: true, genre };
     }
@@ -472,9 +488,14 @@ function calculer(nom, adj, index, F, reglages) {
     if (essais.some(t => t.inconnu)) return { statut: 'on ne sait pas', e1, generique, tentatives, resultats: [], manque: essais.filter(t => t.inconnu).flatMap(t => t.manque) };
     const ok = essais.filter(t => t.ok);
     if (ok.length) {
-      ok.forEach(t => { if (/^[XZ]/.test(t.L) && nom) t.specification = specification(e1.adj, e1.nom, t.L, (reglages && reglages.generiques) || {}, index); });
-      const resultats = ok.map(t => resultat(nom, e1.adj, t.L, F, t.specification));
-      ok.forEach((t, i) => { t.aspectObtenu = resultats[i].aspect; });
+      const resultats = ok.map(t => {
+        t.aspectObtenu = aspectEnclenche(nom, e1.adj, t.L);
+        const sp = nom ? etape3_specification(nom, e1.adj, e1.nom, t.L, t.aspectObtenu, (reglages && reglages.generiques) || {}, index)
+                       : { hyperonyme: null, aspect: t.aspectObtenu, resume: 'aucune' };
+        const r = etape4_resultat(nom, t.L, sp.aspect, sp.spec, F);
+        r.specification = sp;
+        return r;
+      });
       return { statut: 'ok', e1, generique, tentatives, resultats,
                type: nom ? ok.map(t => `enclenchement par ${t.L}`).join(' et ') : null };
     }
@@ -482,6 +503,6 @@ function calculer(nom, adj, index, F, reglages) {
   return { statut: 'pas d’enclenchement', e1, generique, tentatives, resultats: [] };
 }
 
-if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, ordreCellules, cherche, tentative, specification, resultat,
+if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, ordreCellules, cherche, tentative, aspectEnclenche, etape3_specification, etape4_resultat,
   enchainement, pyramide, comparer, termesDe, heritage };
 if (typeof window !== 'undefined') window.ALGO = { calculer };

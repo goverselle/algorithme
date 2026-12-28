@@ -137,3 +137,6 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-nsp { color: #9a6f12; font-weight: 700; }
 
 .algo-sous { margin: 0.25rem 0 0.1rem 0.6rem; }
+
+.algo-etape-res { margin-top: 0.5rem !important; font-weight: 700; }
+.algo-calcul-titre > span { flex: 1; }
