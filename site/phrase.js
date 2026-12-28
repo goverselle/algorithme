@@ -51,9 +51,9 @@ function avecPrep(prep, txt) {
   return p + ' ' + cadre + mots;
 }
 
-// acte : le verbe d'un nom BLOC (CHOIX : CHOISIR) ; l'acte est accompli, donc passé composé,
+// accompli : les verbes de l'acte (CHOIX : CHOISIR ; LIVRE : FAIRE, ÉCRIRE) ; l'acte est accompli, donc passé composé,
 // et ce qui le précède est à l'imparfait : « avait peur de choisir, pourtant il a choisi »
-function phrase(aspect, nom, L, dico, aspectAdj, acte) {
+function phrase(aspect, nom, L, dico, aspectAdj, accompli) {
   const M = (nom || '').toUpperCase(), manque = [], vus = new Set();
   const t = couper(aspect || '');
   if (!t) return { ok: false, manque: ['aspect illisible'] };
@@ -112,13 +112,13 @@ function phrase(aspect, nom, L, dico, aspectAdj, acte) {
     manque.push(`« ${o} »`); return { apres: '?' };
   }
 
-  const estActe = s => !!acte && s.verbe === acte && !s.modal;
+  const estActe = s => !!accompli && accompli.includes(s.verbe) && !s.modal;
   const rendre = (texte, avantActe) => {
     const s = segment(texte, M, dico, manque); if (!s) return null;
     const su = sujet(s.sujet, false), ob = objet(s);
     return su + ' ' + verbe(s, s.perf || estActe(s) ? 'passé composé' : avantActe ? 'imparfait' : 'présent', ob.clitique) + (ob.apres ? ' ' + ob.apres : '');
   };
-  const sB = acte ? segment(t.B, M, dico, []) : null;
+  const sB = accompli ? segment(t.B, M, dico, []) : null;
   const a = rendre(t.A, !!sB && estActe(sB)), b = rendre(t.B);
   if (!a || !b || manque.length) return { ok: false, manque: [...new Set(manque)] };
   const texte = `${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.`.replace(/^(⟦[^|]*\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());

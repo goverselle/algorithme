@@ -44,7 +44,7 @@ const apos = s => s.replace(/’/g, "'");
       if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment === 'nom' ? 'verbe du nom' : r.specification.segment + ' du nom'})`);
       for (const [k, a] of [['général', r.general], ['précis', r.precis]]) {
         if (k === 'précis' && a === r.general) continue;
-        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect, r.acte);
+        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect, r.accompli);
         console.log(`   ${k} : ${a}\n      ${p.ok ? p.simple : 'phrase à compléter : ' + p.manque.join(' ; ')}`);
         finale = p.ok ? p.simple : null;
       }

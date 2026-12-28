@@ -17,14 +17,18 @@
   ],
   [
    "geste",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR (X MONTRER W) PT X FAIRE GESTE",
+    "attendu": "Quelqu'un avait peur de montrer quelque chose, pourtant il a fait le geste."
+   }
   ],
   [
    "livre",
    "courageux",
    {
     "aspect": "X AVOIR PEUR (Z LIRE LIVRE) PT PERF (X ÉCRIRE LIVRE)",
-    "attendu": "Quelqu'un a peur qu'on lise le livre, pourtant il a écrit le livre.",
+    "attendu": "Quelqu'un avait peur qu'on lise le livre, pourtant il a écrit le livre.",
     "a_etudier": "Pourquoi avait-il peur ?"
    }
   ],

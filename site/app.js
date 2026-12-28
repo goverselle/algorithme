@@ -142,7 +142,7 @@
   function resultatListe(s) {
     const C = s.calcul || {};
     if (C.statut !== 'réussi') return '';
-    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, C.acte);
+    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, C.accompli);
     return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
   }
 
@@ -240,7 +240,7 @@
     for (const [titre, aspect] of lignes) {
       if (lignes.length > 1) out.push(`<div class="algo-par">${esc(titre)}</div>`);
       out.push(`<div class="algo-sous">${formule(aspect, [], [{ mot: NOM, L: C.par }])}</div>`);
-      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.acte);
+      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.accompli);
       out.push(p.ok ? grand(cadres(p.texte)) : `<p class="algo-pasdephrase">Phrase à compléter : il manque ${p.manque.map(motOuTexte).join(' ; ')}.</p>`);
       const ouvertes = new Map([...((p.ok && p.texte) || '').matchAll(/⟦o:([^|]*)\|([^⟧]*)⟧/g)].reverse().map(m => [m[1], m[2]]));
       out.push([...ouvertes].reverse().map(([L, w]) => `<p class="algo-msg">${formule(L, [], [], [L])} = ${esc(w[0].toLowerCase() + w.slice(1))} : pour que l’énoncé existe, ${esc(L)} est rempli par un pronom indéfini.</p>`).join(''));

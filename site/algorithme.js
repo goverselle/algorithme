@@ -143,11 +143,13 @@ function calculer(motNom, motAdj, dico) {
   } else if (e.acte) {
     // Par verbe substantivé : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
     r.acte = acte;
+    r.accompli = [acte];                                              // les verbes de l'acte accompli : passé composé dans la phrase
     r.specification = { de: H, en: acte, segment: 'nom' };
     const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { [e.lettre]: acte });
     r.general = r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (o) {
     const enA = o === N.A;
+    if (generique) r.accompli = [H, o.verbe];                         // la chose nommée est faite : l'acte est accompli
     if (o.verbe !== H) r.specification = { de: H, en: o.verbe, segment: enA ? 'A' : 'B' };
     // 3. RÉPARTITION : H prend l'origine de Y ; l'autre segment prend la suite (B du nom), ou l'acte lui-même si l'origine est déjà le B.
     // Un participant que l'adjectif ne demande pas (À Z) n'est pas repris.
