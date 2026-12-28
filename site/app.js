@@ -148,12 +148,14 @@
     ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.'],
     ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
+    ['recale', 'Recalés', 'Le nom et l’adjectif ne vont pas ensemble : le nom n’est pas ce dont parle l’adjectif. Pour l’algorithme, le syntagme ne fait pas sens, comme « vent courageux ».'],
+    ['sanslien', 'Lien non trouvé', 'Le nom peut prendre la place de Y, mais on ne retrouve dans le nom aucun verbe de l’adjectif. Le calcul ne prouve donc rien : le syntagme peut faire sens ou non.'],
     ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
-  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? 'echec' : C.acte ? 'verbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
+  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
-  // Ne sont pas repris les cas sans lien, ni les échecs auxquels on s'attend (vent courageux).
+  // Ne sont pas repris ceux auxquels il manque une information (« à compléter »).
   let tous = [];
   function chercherTous() {
     const vus = new Set(liste.map(cle)), mots = c => dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === c)).map(e => e.headword.toLowerCase());
@@ -163,7 +165,7 @@
       const s = { nom, adjectif, info: {} };
       if (nom === adjectif || vus.has(cle(s))) continue;
       s.calcul = calc(s);
-      if (s.calcul.statut === 'réussi' ? s.calcul.lien : echecVerbe(s.calcul)) plus.push(s);
+      if (s.calcul.statut !== 'à compléter') plus.push(s);
     }
     tous = [...liste, ...plus];
   }
@@ -172,10 +174,10 @@
 
   // Les exemples : d'abord ceux qui ont une phrase, puis des adjectifs et des noms différents
   function exemples(ids) {
+    const avecPhrase = new Set(ids.filter(i => tous[i].calcul.statut === 'réussi' && tous[i].calcul.lien && phraseDe(tous[i]).ok));
     const vus = {}, rang = i => {
-      const s = tous[i], C = s.calcul;
-      if (C.statut === 'réussi' ? !C.lien : C.statut === "pas d'enclenchement" && !echecVerbe(C)) return 1e6;
-      if (C.statut === 'réussi' && phraseDe(s).ok) return 0;
+      const s = tous[i];
+      if (avecPhrase.has(i)) return 0;
       return 100 + 10 * (vus['a ' + s.adjectif] || 0) + (vus['n ' + s.nom] || 0) + (/\(/.test(s.nom) ? 1000 : 0);
     };
     const reste = [...ids], choisis = [];
