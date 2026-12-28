@@ -1,0 +1,49 @@
+// Test avec le vrai dictionnaire (la dernière version poussée sur GitHub ; sinon le clone local).
+// Calcule tous les syntagmes de donnees/depart.json ; quand un syntagme a une phrase « attendu »,
+// la phrase calculée doit être exactement celle-là.   node tests/test.js
+const fs = require('fs'), path = require('path');
+const { calculer } = require('../site/algorithme.js');
+const { construireDico } = require('../site/dico.js');
+const { phrase } = require('../site/phrase.js');
+
+const API = 'https://api.github.com/repos/goverselle/dictionnaryTBS/contents/data/dictionnaire.json';
+const LOCAL = path.join(process.env.HOME, 'Documents/dictionnaire/data/dictionnaire.json');
+const apos = s => s.replace(/’/g, "'");
+
+(async () => {
+  let entrees, source;
+  try {
+    const r = await fetch(API, { headers: { Accept: 'application/vnd.github.raw', 'User-Agent': 'algorithme-tbs' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    entrees = await r.json(); source = 'GitHub';
+  } catch (e) { entrees = JSON.parse(fs.readFileSync(LOCAL, 'utf8')); source = 'clone local (' + e.message + ')'; }
+  const dico = construireDico(entrees);
+  const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
+  console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
+  let echecs = 0;
+  for (const [nom, adj, info] of depart.syntagmes) {
+    const r = calculer(nom, adj, dico);
+    console.log(`== ${nom} ${adj} : ${r.statut}${r.par ? ' par ' + r.par : ''}`);
+    for (const e of r.essais || []) console.log(`   ${e.cellule} ${e.ok ? 'réussi' : 'échoué'} — ${e.raison}`);
+    if (r.manque) console.log('   à compléter : ' + r.manque.join(' ; '));
+    let finale = null;
+    if (r.statut === 'réussi') {
+      if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment} du nom)`);
+      for (const [k, a] of [['général', r.general], ['précis', r.precis]]) {
+        if (k === 'précis' && a === r.general) continue;
+        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect);
+        console.log(`   ${k} : ${a}\n      ${p.ok ? p.simple : 'phrase à compléter : ' + p.manque.join(' ; ')}`);
+        finale = p.ok ? p.simple : null;
+      }
+      if (r.aVerifier) console.log('   à vérifier : ' + r.aVerifier.join(', '));
+    }
+    if (info && info.attendu) {
+      const ok = finale && apos(finale) === apos(info.attendu);
+      if (!ok) echecs++;
+      console.log(`   attendu : ${info.attendu}  → ${ok ? 'OK' : 'ÉCHEC'}`);
+    }
+    console.log('');
+  }
+  console.log(echecs ? `${echecs} échec(s)` : 'Tous les résultats attendus sont obtenus.');
+  process.exit(echecs ? 1 : 0);
+})();

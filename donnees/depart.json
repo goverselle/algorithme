@@ -1,11 +1,9 @@
 {
+ "_note": "Les syntagmes ajoutés par Lily. « attendu » : la phrase attendue, vérifiée par tests/test.js avec le vrai dictionnaire.",
  "syntagmes": [
   [
    "homme",
-   "courageux",
-   {
-    "adjectif": "X AVOIR PEUR DE Y PT X FAIRE Y"
-   }
+   "courageux"
   ],
   [
    "soldat",
@@ -16,32 +14,12 @@
    "courageux"
   ],
   [
-   "homme",
-   "étrange"
-  ],
-  [
-   "pierre",
-   "courageux"
-  ],
-  [
-   "homme",
-   "curieux"
-  ],
-  [
    "livre",
    "courageux",
    {
+    "attendu": "Quelqu'un a peur qu'on lise le livre, pourtant il a écrit le livre.",
     "a_etudier": "Pourquoi avait-il peur ?"
    }
   ]
- ],
- "reglages": {
-  "generaux": [
-   "ÊTRE",
-   "FAIRE",
-   "POUVOIR",
-   "DEVOIR"
-  ],
-  "primitives": []
- }
+ ]
 }

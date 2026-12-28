@@ -6,7 +6,7 @@ une petite API :
 
 - la page lit le dictionnaire directement sur GitHub (lecture seule) ; /api/dico
   en garde une copie de secours ;
-- la liste de départ et la table de conjugaison sont dans donnees/ ;
+- la liste des syntagmes est dans donnees/depart.json ; tout le reste vient du dictionnaire ;
 - ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
 
@@ -131,8 +131,6 @@ def donnees():
     directement sur GitHub (voir /api/dico pour la copie de secours)."""
     r = jsonify({
         "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),
-        "formes": _lire(os.path.join(DONNEES, "formes.json"), {}),
-        "generiques": _lire(os.path.join(DONNEES, "generiques.json"), {}),
         "store": _store(),
         "connectee": _connectee(),
     })
