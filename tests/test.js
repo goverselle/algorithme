@@ -13,10 +13,11 @@ const apos = s => s.replace(/’/g, "'");
 (async () => {
   let entrees, source;
   try {
+    if (process.env.ALGO_DICO) throw new Error('ALGO_DICO');
     const r = await fetch(API, { headers: { Accept: 'application/vnd.github.raw', 'User-Agent': 'algorithme-tbs' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     entrees = await r.json(); source = 'GitHub';
-  } catch (e) { entrees = JSON.parse(fs.readFileSync(LOCAL, 'utf8')); source = 'clone local (' + e.message + ')'; }
+  } catch (e) { entrees = JSON.parse(fs.readFileSync(process.env.ALGO_DICO || LOCAL, 'utf8')); source = 'clone local (' + e.message + ')'; }
   const dico = construireDico(entrees);
   const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
   console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
@@ -28,7 +29,7 @@ const apos = s => s.replace(/’/g, "'");
     if (r.manque) console.log('   à compléter : ' + r.manque.join(' ; '));
     let finale = null;
     if (r.statut === 'réussi') {
-      if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment} du nom)`);
+      if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment === 'nom' ? 'verbe du nom' : r.specification.segment + ' du nom'})`);
       for (const [k, a] of [['général', r.general], ['précis', r.precis]]) {
         if (k === 'précis' && a === r.general) continue;
         const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect);
@@ -36,6 +37,11 @@ const apos = s => s.replace(/’/g, "'");
         finale = p.ok ? p.simple : null;
       }
       if (r.aVerifier) console.log('   à vérifier : ' + r.aVerifier.join(', '));
+    }
+    if (info && info.aspect) {
+      const ok = r.precis === info.aspect;
+      if (!ok) echecs++;
+      console.log(`   enchaînement attendu : ${info.aspect}  → ${ok ? 'OK' : 'ÉCHEC'}`);
     }
     if (info && info.attendu) {
       const ok = finale && apos(finale) === apos(info.attendu);

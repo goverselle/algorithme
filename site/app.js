@@ -186,7 +186,7 @@
     const colNom = `<div class="algo-col">${lienMot(nm)} <span class="cat-badge">nom</span><br>`
       + (!eN ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eN.aspect, a => formule(a, [], [], eN.cellules || []))
-          + `<p class="algo-msg">cellule : ${champ(eN.cellules, c => esc(c.join(', ')))} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>`) + '</div>';
+          + `<p class="algo-msg">${eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>`) + '</div>';
     const colAdj = `<div class="algo-col">${lienMot(adj)} <span class="cat-badge">adjectif</span><br>`
       + (!eA ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eA.aspect, a => formule(a, eA.cellules || []))
@@ -205,7 +205,9 @@
     // 3. Spécification
     out.push(section(3, 'Spécification'));
     const sp = C.specification;
-    if (sp) {
+    if (sp && sp.segment === 'nom') {
+      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${lienMot(nm)} est le nom de ${lienMot(sp.en)}, et ${lienMot(sp.en)} est une façon de ${esc(sp.de)}.</li>`, true));
+    } else if (sp) {
       const m = eN.aspect.match(/^(.*?) (DC|PT) (.*)$/);
       const seg = (t, on) => `<span class="${on ? 'algo-seg' : ''}">${formule(t, [], [], [], sp.en)}</span>`;
       const nomLigne = m ? `${seg(m[1], sp.segment === 'A')} <span class="conn">${m[2]}</span> ${seg(m[3], sp.segment === 'B')}` : formule(eN.aspect);
@@ -249,6 +251,7 @@
   function afficher(i) {
     courant = (i + liste.length) % liste.length;
     const r = liste[courant];
+    r.calcul = calc(r);                     // le calcul est refait en entier à chaque ouverture
     $('liste').hidden = true; $('detail').hidden = false;
     $('titre').textContent = libelle(r);
     $('alerte-aspect').hidden = true;
@@ -302,7 +305,7 @@
       $('ajout-nom').value = $('ajout-adj').value = '';
       await chargerSite(); afficherListe();
       const i = liste.findIndex(s => s.nom === nom && s.adjectif === adjectif);
-      $('ajout-msg').textContent = i >= 0 && liste[i].calcul.arret ? 'Ajouté, à compléter.' : 'Ajouté.';
+      $('ajout-msg').textContent = i >= 0 && liste[i].calcul.statut === 'à compléter' ? 'Ajouté, à compléter.' : 'Ajouté.';
     } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut le mot de passe (en bas de la page).' : err.message; }
   });
 

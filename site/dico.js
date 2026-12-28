@@ -17,6 +17,7 @@ function construireDico(entrees) {
       aspect: a && a.aspect ? a.aspect.replace(/\*/g, '') : null,
       cellules,
       estUn: e.est_un || null,
+      nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
       quasiBlocs: (sig.externe || []).map(q => q.quasibloc).filter(Boolean),
       formes: e.formes || null,
       genre: e.genre || null,

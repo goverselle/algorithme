@@ -1,13 +1,19 @@
 {
- "_note": "Les syntagmes ajoutés par Lily. « attendu » : la phrase attendue, vérifiée par tests/test.js avec le vrai dictionnaire.",
+ "_note": "Les syntagmes ajoutés par Lily. « attendu » : la phrase attendue, vérifiée par tests/test.js avec le vrai dictionnaire. « aspect » : l'enchaînement final attendu, vérifié aussi.",
  "syntagmes": [
   [
    "homme",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "HOMME AVOIR PEUR DE Y PT HOMME FAIRE Y"
+   }
   ],
   [
    "soldat",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "SOLDAT AVOIR PEUR DE COMBATTRE PT SOLDAT COMBATTRE"
+   }
   ],
   [
    "geste",
@@ -17,17 +23,24 @@
    "livre",
    "courageux",
    {
+    "aspect": "X AVOIR PEUR (Z LIRE LIVRE) PT PERF (X ÉCRIRE LIVRE)",
     "attendu": "Quelqu'un a peur qu'on lise le livre, pourtant il a écrit le livre.",
     "a_etudier": "Pourquoi avait-il peur ?"
    }
   ],
   [
    "réponse",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR (X DIRE RÉPONSE) PT X DIRE RÉPONSE"
+   }
   ],
   [
    "décision",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE DÉCIDER PT X DÉCIDER"
+   }
   ],
   [
    "choix",
@@ -35,7 +48,10 @@
   ],
   [
    "refus",
-   "courageux"
+   "courageux",
+   {
+    "aspect": "X AVOIR PEUR DE REFUSER PT X REFUSER"
+   }
   ],
   [
    "sacrifice",

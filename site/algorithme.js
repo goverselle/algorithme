@@ -1,6 +1,7 @@
 // algorithme.js, version 3 : calculer(nom, adjectif, dico). Aucun mot du lexique n'est écrit ici.
 // dico = le dictionnaire : { MOT: { aspect, cellules, estUn, quasiBlocs } }, clés en majuscules.
 //   cellules   : dans l'ordre de priorité pour un adjectif ; une seule pour un nom
+//   nomDe      : pour un nom, le verbe dont il est tiré (REFUS : REFUSER)
 //   estUn      : hyperonyme (pour un verbe : de quoi il est une façon)
 //   quasiBlocs : liste de quasi-blocs
 // Seuls mots connus du programme : les modaux, NEG et PERF.
@@ -76,10 +77,11 @@ function calculer(motNom, motAdj, dico) {
   const N = en && lireAspect(en.aspect || ''), D = ea && lireAspect(ea.aspect || '');
   if (!N) manque.push(`aspect de ${motNom}`); if (!D) manque.push(`aspect de ${motAdj}`);
   const cel = en && (en.cellules || [])[0];
-  if (N && !cel) manque.push(`cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
+  const acte = en && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom d'acte se calcule par son verbe, même sans cellule
+  if (N && !cel && !acte) manque.push(`cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, H = null;
+  let o = null, H = null, parActe = false;
 
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
@@ -87,9 +89,13 @@ function calculer(motNom, motAdj, dico) {
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
       const f = S.find(s => s.objet === c && aDesFacons(s.verbe, dico));      // ex. X FAIRE Y
-      H = f ? f.verbe : null; o = f ? origine(N, cel, H, dico, inconnus) : null;
-      ok = !f || !!o;
-      raison = !f ? `${c} accepte tout nom` : o ? `${H} ${motNom} : ${ecrire(o)}` : inconnus.size ? 'on ne sait pas' : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
+      H = f ? f.verbe : null;
+      const fa = f && acte ? faconDe(acte, H, dico) : false;           // le nom nomme-t-il une façon de H ?
+      if (fa === null) inconnus.add(acte);
+      parActe = fa === true;
+      o = f && !parActe && cel ? origine(N, cel, H, dico, inconnus) : null;
+      ok = !f || parActe || !!o;
+      raison = !f ? `${c} accepte tout nom` : parActe ? `${motNom} est le nom de ${acte}, qui est une façon de ${H}` : o ? `${H} ${motNom} : ${ecrire(o)}` : inconnus.size ? 'on ne sait pas' : !cel ? `${motNom} n'est pas le nom d'une façon de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
     }
     essais.push({ cellule: c, ok, raison }); if (ok) break;
   }
@@ -109,12 +115,20 @@ function calculer(motNom, motAdj, dico) {
       const ec = s => s.verbe === h ? ecrire({ ...s, verbe: v.verbe, objet: null, prep: null }, g) : ecrire(s, { ...g, [y]: v.verbe });
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`; break;
     }
+  } else if (parActe) {
+    // Nom d'acte : H Y devient le verbe du nom, dans les deux segments
+    r.specification = { de: H, en: acte, segment: 'nom' };
+    const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { ...g, [e.cellule]: acte });
+    r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (o) {
-    if (o.verbe !== H) r.specification = { de: H, en: o.verbe, segment: o === N.A ? 'A' : 'B' };
-    // 3. RÉPARTITION : H prend l'origine de Y (A du nom), l'autre segment prend la suite (B du nom)
-    const suite = o === N.A ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : null, n = { [cel]: M };
+    const enA = o === N.A;
+    if (o.verbe !== H) r.specification = { de: H, en: o.verbe, segment: enA ? 'A' : 'B' };
+    // 3. RÉPARTITION : H prend l'origine de Y ; l'autre segment prend la suite (B du nom), ou l'acte lui-même si l'origine est déjà le B.
+    // Un participant que l'adjectif ne demande pas (À Z) n'est pas repris.
+    o = { ...o, reste: '' };
+    const suite = enA ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
     const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
-      : s.objet === e.cellule && suite ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})` : ecrire(s, g);
+      : s.objet === e.cellule ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})` : ecrire(s, g);
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   }
   if (inconnus.size) r.aVerifier = [...inconnus];
