@@ -88,7 +88,7 @@ function calculer(motNom, motAdj, dico) {
     let ok, raison;
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
-      const f = S.find(s => s.objet === c && aDesFacons(s.verbe, dico));      // ex. X FAIRE Y
+      const f = S.find(s => s.objet === c && !s.prep && aDesFacons(s.verbe, dico));      // ex. X FAIRE Y (mais pas X FAIRE À Y)
       H = f ? f.verbe : null;
       const fa = f && acte ? faconDe(acte, H, dico) : false;           // le nom nomme-t-il une façon de H ?
       if (fa === null) inconnus.add(acte);
