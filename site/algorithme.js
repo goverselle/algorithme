@@ -2,11 +2,12 @@
 // Un seul fichier, une fonction par étape. L'interface (app.js) ne fait qu'afficher.
 // Navigateur et Node.
 //
-//   etape1_lire           la phrase et les deux aspects (propre et hérité)
-//   etape2_cherche        ce que cherche l'adjectif : ses cellules, dans l'ordre du dictionnaire
-//   etape3_enclenchement  chaque cellule, dans l'ordre : le nom s'y enclenche-t-il ? sur quel terme ?
-//   etape4_resultat       l'aspect fils, sa phrase, et ce qui reste ouvert
-//   calculer              enchaîne les étapes et dit où le calcul s'arrête
+//   etape1_lire     la phrase et les deux aspects (propre et hérité)
+//   ordreCellules   l'ordre des tentatives : la priorité des cellules, lue dans le dictionnaire
+//   cherche         ce que cherche une cellule (X, Z : un être ; Y, W : rien, sauf si le verbe le précise)
+//   tentative       une cellule reçoit-elle le nom ? sur quel terme ?
+//   resultat        l'aspect fils, sa phrase, ce qui reste ouvert
+//   calculer        les tentatives dans l'ordre ; arrêt à la première qui réussit
 
 // Du nom + adjectif à l'aspect « fils ». Fonctionne dans le navigateur et avec Node.
 function termes(aspect) {                       // coupe l'aspect en A, connecteur, B
@@ -262,57 +263,58 @@ function cherche(adjAspect, L, F) {
   return { quoi: null };
 }
 
-// Étape 2 : ce que cherche l'adjectif — l'enchaînement générique et ses cellules, dans l'ordre du dictionnaire
-function etape2_cherche(adj, F) {
-  if (adj.absent) return { ok: false, manque: [adj.absent] };
-  const lettres = variables(adj.aspect).filter(l => /^[XYZW]$/.test(l));
-  const cellules = adj.cellules.map(L => ({ L, ...cherche(adj.aspect, L, F) }));
-  const aCompleter = lettres.filter(l => !adj.cellules.includes(l));
-  return { ok: adj.cellules.length > 0, cellules, aCompleter, enchainement: enchainement(adj.aspect, null, F),
-           manque: adj.cellules.length ? [] : [`les cellules de ${adj.mot.toUpperCase()} ne sont pas indiquées dans le dictionnaire`] };
+// L'ordre des tentatives : la priorité des cellules, lue dans le dictionnaire (champ « priorite »).
+// Une seule cellule : elle est prioritaire. Plusieurs sans priorité : on demande à Lily.
+// Deux cellules à égalité : [["X", "Y"]] — on essaie les deux.
+function ordreCellules(adj) {
+  const e = adj.entree, a = e && (e.signification.interne || [])[0];
+  const cells = adj.cellules || [];
+  if (!cells.length) return { manque: `les cellules de ${adj.mot.toUpperCase()} ne sont pas indiquées dans le dictionnaire` };
+  if (a && Array.isArray(a.priorite) && a.priorite.length) return { groupes: a.priorite.map(g => (Array.isArray(g) ? g : [g])) };
+  if (cells.length === 1) return { groupes: [[cells[0]]] };
+  return { question: `quelle cellule de ${adj.mot.toUpperCase()} est prioritaire : ${cells.join(' ou ')} ?` };
 }
 
-// Étape 3 : l'enclenchement — on essaie chaque cellule, dans l'ordre
-function etape3_enclenchement(nom, adj, nomE, cellules, index, reglages, F) {
-  const essais = [];
-  if (!nom) return { ok: true, cellule: cellules[0].L, parArticle: true, essais };
-  if (nomE.absent) return { ok: false, aCompleter: [nom.toUpperCase()], raison: nomE.absent, essais };
+// Ce que cherche une cellule : X ou Z, un être ; Y ou W, rien — sauf si le verbe le précise
+// (FAIRE Y : ce qu'on peut faire). Les verbes qui précisent sont dans les réglages.
+function cherche(adjAspect, L, reglages) {
+  if (/^[XZ]/.test(L)) return { quoi: 'un être', etre: true };
+  const precisent = (reglages && reglages.precisent) || ['FAIRE', 'MANGER', 'GOÛTER', 'LIRE', 'BOIRE'];
+  for (const p of propositions(adjAspect).reverse()) {           // le conséquent d'abord
+    const m = p.match(new RegExp('^\\S+ (?:NEG )?(?:(?:POUVOIR|DEVOIR|VOULOIR) )?(.+?) ' + L + '$'));
+    if (m && precisent.includes(m[1])) return { quoi: `ce qu’on peut ${m[1].toLowerCase()}`, verbe: m[1] };
+  }
+  return { quoi: 'rien de particulier', libre: true };
+}
+
+// Une tentative : la cellule L reçoit-elle le nom ?
+function tentative(nom, nomE, adj, L, index, reglages, F) {
+  const t = { L, ...cherche(adj.aspect, L, reglages) };
+  const Un = s => (article(nom, F) === 'une' ? 'Une' : 'Un') + ' ' + s;
+  if (!nom) return { ...t, ok: true, par: 'un', raison: 'pas de nom : l’article remplit la cellule' };
+  if (nomE.absent) return { ...t, inconnu: true, manque: [nom.toUpperCase()], raison: nomE.absent };
   const R = { primitives: (reglages && reglages.primitives) || [] };
   const pAdj = pyramide(adj.mot.toUpperCase(), index, R), pNom = pyramide(nom.toUpperCase(), index, R);
   const chemin = heritage(pNom).map(h => h.terme);
-  const cNom = nomE.cellules[0];
-  for (const c of cellules) {
-    if (c.etre) {
-      // X ou Z : le nom doit être un être (est un ÊTRE (NOM)) ; le terme commun passe par l'héritage
-      if (!chemin.length) { essais.push({ L: c.L, ok: false, aCompleter: true, raison: `${nom.toUpperCase()} n’a pas de « est un » (être ou chose)` }); continue; }
-      if (chemin.includes('CHOSE')) { essais.push({ L: c.L, ok: false, raison: `${article(nom, F) === 'une' ? 'Une' : 'Un'} ${nom} est une chose : ${genreDe(nom, F) === 'f' ? 'elle' : 'il'} ne veut rien faire`, chose: true }); continue; }
-      const comp = comparer(pAdj, c.L, pNom, cNom, (reglages && reglages.generaux) || GENERAUX);
-      if (comp.statut === 'terme commun') {
-        const t = comp.communs[0];
-        essais.push({ L: c.L, ok: true, terme: t.terme, aspectNom: nomE.herite && nomE.herite.aspect, de: nomE.herite && nomE.herite.de });
-        return { ok: true, cellule: c.L, terme: t.terme, essais, pAdj, pNom, chemin, aspectNom: nomE.herite && nomE.herite.aspect, de: nomE.herite && nomE.herite.de };
-      }
-      essais.push({ L: c.L, ok: false, raison: 'aucun terme commun', manque: comp.manque });
-    } else if (c.verbe) {
-      // Y ou W : le nom doit être ce que le verbe de l'adjectif fait (son aspect le dit : … VERBE *cellule*)
-      const re = new RegExp('(^| )' + c.verbe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ' + cNom + '( |$)');
-      if (cNom && propositions(nomE.aspect).some(p => re.test(p))) {
-        essais.push({ L: c.L, ok: true, terme: c.verbe, aspectNom: nomE.aspect });
-        return { ok: true, cellule: c.L, terme: c.verbe, essais, pAdj, pNom, chemin, aspectNom: nomE.aspect, de: null };
-      }
-      essais.push({ L: c.L, ok: false, raison: `${article(nom, F) === 'une' ? 'Une' : 'Un'} ${nom} n’est pas ${c.quoi}` });
-    } else essais.push({ L: c.L, ok: false, aCompleter: true, raison: `ce que cherche ${c.L} n’est pas lisible dans l’aspect` });
+  Object.assign(t, { pAdj, pNom, chemin });
+  if (t.etre) {
+    if (!chemin.length) return { ...t, inconnu: true, manque: [nom.toUpperCase() + ' (est un)'], raison: `${nom.toUpperCase()} n’a pas de « est un » (être ou chose)` };
+    if (!chemin.includes('ÊTRE (NOM)')) return { ...t, ok: false, etreOk: false, raison: `${Un(nom).toLowerCase()} n’est pas un être` };
+    const comp = comparer(pAdj, L, pNom, nomE.cellules[0], (reglages && reglages.generaux) || GENERAUX);
+    if (comp.statut !== 'terme commun') return { ...t, ok: false, etreOk: true, raison: 'aucun terme commun', manque: comp.manque };
+    return { ...t, ok: true, etreOk: true, terme: comp.communs[0].terme, aspectNom: nomE.herite && nomE.herite.aspect, de: nomE.herite && nomE.herite.de };
   }
-  const aCompleter = essais.some(e => e.aCompleter);
-  return { ok: false, essais, pAdj, pNom, chemin, aCompleter: aCompleter ? [nom.toUpperCase()] : null };
+  if (t.libre) return { ...t, ok: true, raison: `${L} n’exige rien` };
+  const re = new RegExp('(^| )' + t.verbe + ' ' + nomE.cellules[0] + '( |$)');
+  if (nomE.cellules[0] && propositions(nomE.aspect).some(p => re.test(p))) return { ...t, ok: true, terme: t.verbe, aspectNom: nomE.aspect };
+  return { ...t, ok: false, raison: `${Un(nom).toLowerCase()} n’est pas ${t.quoi}` };
 }
 
-// Étape 4 : le résultat — l'aspect fils, sa phrase, et ce qui reste ouvert
-function etape4_resultat(nom, adj, enc, F) {
-  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, enc.cellule);
+// Le résultat d'une tentative réussie : l'aspect fils, sa phrase, ce qui reste ouvert
+function resultat(nom, adj, L, F) {
+  const aspect = fils({ aspect: adj.aspect }, nom || 'UN', {}, L);
   const ouvertes = variables(aspect).filter(l => /^[XYZW]$/.test(l));
-  const questions = ouvertes.map(L => ({ L, question: question(aspect, L, nom, F) }));
-  return { aspect, enchainement: enchainement(aspect, nom, F, enc.cellule), ouvertes: questions };
+  return { L, aspect, enchainement: enchainement(aspect, nom, F, L), ouvertes: ouvertes.map(o => ({ L: o, question: question(aspect, o, nom, F) })) };
 }
 
 // « De quoi a-t-il peur ? » : lue dans la table (questions par verbe), sinon rien
@@ -407,17 +409,33 @@ function feminin(a) {
 }
 
 
-// Enchaîne les étapes
+// Les tentatives, dans l'ordre de priorité. On s'arrête à la première qui réussit
+// (ou au premier groupe à égalité qui réussit) ; une entrée manque : on ne sait pas.
 function calculer(nom, adj, index, F, reglages) {
   const e1 = etape1_lire(nom, adj, index, F);
-  const e2 = etape2_cherche(e1.adj, F);
-  if (!e2.ok) return { arret: 2, e1, e2 };
-  const e3 = etape3_enclenchement(nom, e1.adj, e1.nom, e2.cellules, index, reglages, F);
-  if (!e3.ok) return { arret: 3, e1, e2, e3 };
-  const e4 = etape4_resultat(nom, e1.adj, e3, F);
-  return { arret: null, e1, e2, e3, e4, type: nom ? `enclenchement par ${e3.cellule}` : null };
+  if (e1.adj.absent) return { statut: 'on ne sait pas', e1, manque: [adj.toUpperCase()], tentatives: [], resultats: [] };
+  e1.adj.entree = index[adj.toUpperCase()];
+  const generique = enchainement(e1.adj.aspect, null, F);
+  const ordre = ordreCellules(e1.adj);
+  if (ordre.manque) return { statut: 'on ne sait pas', e1, generique, manque: [ordre.manque], tentatives: [], resultats: [] };
+  if (ordre.question) return { statut: 'priorité ?', e1, generique, question: ordre.question, tentatives: [], resultats: [] };
+  const tentatives = [];
+  let n = 0;
+  for (const groupe of ordre.groupes) {
+    const essais = groupe.map(L => ({ n: ++n, prioritaire: n === 1, egalite: groupe.length > 1, ...tentative(nom, e1.nom, e1.adj, L, index, reglages, F) }));
+    tentatives.push(...essais);
+    if (essais.some(t => t.inconnu)) return { statut: 'on ne sait pas', e1, generique, tentatives, resultats: [], manque: essais.filter(t => t.inconnu).flatMap(t => t.manque) };
+    const ok = essais.filter(t => t.ok);
+    if (ok.length) {
+      const resultats = ok.map(t => resultat(nom, e1.adj, t.L, F));
+      ok.forEach((t, i) => { t.aspectObtenu = resultats[i].aspect; });
+      return { statut: 'ok', e1, generique, tentatives, resultats,
+               type: nom ? ok.map(t => `enclenchement par ${t.L}`).join(' et ') : null };
+    }
+  }
+  return { statut: 'pas d’enclenchement', e1, generique, tentatives, resultats: [] };
 }
 
-if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, etape2_cherche, etape3_enclenchement, etape4_resultat,
+if (typeof module !== 'undefined') module.exports = { calculer, etape1_lire, ordreCellules, cherche, tentative, resultat,
   enchainement, pyramide, comparer, termesDe, heritage };
 if (typeof window !== 'undefined') window.ALGO = { calculer };

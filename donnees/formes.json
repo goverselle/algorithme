@@ -72,6 +72,14 @@
   "VOULOIR FAIRE": {
    "forme": "veut faire {O}",
    "reprise": "veut {le} faire"
+  },
+  "VOIR": {
+   "forme": "voit {O}",
+   "reprise": "{le} voit"
+  },
+  "COMPRENDRE": {
+   "forme": "comprend {O}",
+   "reprise": "{le} comprend"
   }
  },
  "genres": {

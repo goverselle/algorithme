@@ -117,3 +117,21 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-lien-trait { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .algo-lien-trait line { stroke: #d4a400; stroke-width: 2; }
 .algo-chargement { color: var(--fg-dim); font-size: 0.8rem; }
+
+/* Tentatives */
+.algo-resultat-haut { margin: 0.8rem 0 0.4rem; }
+.algo-par { font-size: 0.7rem; margin: 0.6rem 0 0.2rem; color: var(--fg-dim); }
+.algo-type { font-size: 0.75rem; color: var(--fg-dim); margin: 0.3rem 0 0; }
+.algo-calcul-titre { display: flex; justify-content: space-between; align-items: center; }
+.algo-calcul-titre .filter-btn { text-transform: none; letter-spacing: 0.02em; }
+.algo-tentative { border: 1px solid var(--fg-faint); border-left: 3px solid #999; background: #f7fafd; margin: 0.6rem 0; }
+.algo-tentative > summary { cursor: pointer; padding: 0.6rem 0.8rem; font-size: 0.8rem; list-style: none; }
+.algo-tentative > summary::before { content: '▸ '; }
+.algo-tentative[open] > summary::before { content: '▾ '; }
+.algo-tentative > summary::-webkit-details-marker { display: none; }
+.algo-tentative .formula { display: inline; margin: 0; }
+.algo-tentative-corps { list-style: none; margin: 0; padding: 0 1rem 0.8rem 1.6rem; font-size: 0.8rem; }
+.algo-tentative-corps li { margin: 0.35rem 0; }
+.algo-ok { color: #2a7a2a; font-weight: 700; }
+.algo-ko { color: #cc3333; font-weight: 700; }
+.algo-nsp { color: #9a6f12; font-weight: 700; }
