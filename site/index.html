@@ -28,8 +28,10 @@
 
     <!-- Écran 1 : la liste -->
     <section id="liste">
+      <nav class="algo-nav" id="retour-liste-nav"><button id="retour-liste" class="btn-pill btn-pill--dim" hidden>← Les étapes</button></nav>
       <div class="sb-search algo-recherche"><input id="recherche" type="search" placeholder="Chercher un syntagme..." autocomplete="off" spellcheck="false"></div>
       <div id="groupes"><p class="algo-chargement">Chargement…</p></div>
+      <div id="bloc-ajout">
       <div class="section-title">Ajouter un syntagme</div>
       <form id="ajout" class="algo-ajout">
         <div class="sb-search"><input id="ajout-nom" placeholder="nom (vide : « un … »)" autocomplete="off"></div>
@@ -37,12 +39,13 @@
         <button type="submit" class="btn-pill btn-pill--mint">Ajouter</button>
         <span id="ajout-msg" class="algo-msg"></span>
       </form>
+      </div>
     </section>
 
     <!-- Écran 2 : un syntagme -->
     <section id="detail" class="entry" hidden>
       <nav class="algo-nav">
-        <button id="retour" class="btn-pill btn-pill--dim">← La liste</button>
+        <button id="retour" class="btn-pill btn-pill--dim">← Retour</button>
         <span>
           <button id="prec" class="btn-pill">← précédent</button>
           <button id="suiv" class="btn-pill">suivant →</button>

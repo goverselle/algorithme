@@ -152,3 +152,7 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 
 /* Les chemins, dans la liste */
 .algo-chemin { margin: 1rem 0 0.2rem; font-size: 0.8rem; font-weight: 700; }
+.algo-explication { font-size: 0.8rem; line-height: 1.5; margin: 0.5rem 0 0.7rem; max-width: 46rem; }
+.algo-suite { font-size: 0.8rem; margin: 0.6rem 0 1.6rem 1rem; font-weight: 700; }
+#retour-liste-nav { margin: 0.8rem 0 0; }
+#retour-liste[hidden], #bloc-ajout[hidden] { display: none; }

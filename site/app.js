@@ -20,7 +20,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cle = s => `${s.nom}+${s.adjectif}`;
-  const libelle = s => (s.nom ? `${s.nom} ${s.adjectif}` : `un ${s.adjectif}`);
+  const libelle = s => (s.nom ? `${s.nom.replace(/ \(nom\)$/, '')} ${s.adjectif}` : `un ${s.adjectif}`);
   const heure = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
   const lienMot = (mot, texte) => `<a class="algo-mot" href="${DICO_PAGE}#${encodeURIComponent(mot.toUpperCase())}" target="_blank" rel="noopener">${esc(texte || mot)}</a>`;
 
@@ -111,7 +111,10 @@
   const calc = s => window.calculer(s.nom, s.adjectif, DICO);
 
   function recalculer() {
+    const k = courant >= 0 && tous[courant] ? cle(tous[courant]) : null;
     for (const s of liste) s.calcul = calc(s);
+    chercherTous();
+    if (k) courant = tous.findIndex(s => cle(s) === k);
     if (!$('detail').hidden && courant >= 0) afficher(courant); else afficherListe();
   }
 
@@ -138,53 +141,92 @@
   }
 
   // ------------------------------------------------------------ écran 1
+  // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
+  const EXEMPLES = 5;
+  const ETAPES = [
+    ['X', 'Enclenchement par X', 'Le nom désigne X, l’être dont parle l’adjectif. Il prend la place de X : dans « soldat courageux », c’est le soldat qui a peur et qui combat.'],
+    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.'],
+    ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.'],
+    ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
+    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.']];
+  const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
+  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? 'echec' : C.acte ? 'verbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
+
+  // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
+  // Ne sont pas repris les cas sans lien, ni les échecs auxquels on s'attend (vent courageux).
+  let tous = [];
+  function chercherTous() {
+    const vus = new Set(liste.map(cle)), mots = c => dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === c)).map(e => e.headword.toLowerCase());
+    const noms = mots('nom'), rang = [...new Set(liste.map(s => s.adjectif))], r = a => (rang.indexOf(a) + 1 || 1000);
+    const adjs = mots('adjectif').sort((a, b) => r(a) - r(b) || a.localeCompare(b, 'fr')), plus = [];
+    for (const adjectif of adjs) for (const nom of noms) {
+      const s = { nom, adjectif, info: {} };
+      if (nom === adjectif || vus.has(cle(s))) continue;
+      s.calcul = calc(s);
+      if (s.calcul.statut === 'réussi' ? s.calcul.lien : echecVerbe(s.calcul)) plus.push(s);
+    }
+    tous = [...liste, ...plus];
+  }
+  const phraseDe = s => window.phrase(s.calcul.precis, s.nom, s.calcul.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, s.calcul.accompli);
+  const deEtape = k => tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k);
+
+  // Les exemples : d'abord ceux qui ont une phrase, puis des adjectifs et des noms différents
+  function exemples(ids) {
+    const vus = {}, rang = i => {
+      const s = tous[i], C = s.calcul;
+      if (C.statut === 'réussi' ? !C.lien : C.statut === "pas d'enclenchement" && !echecVerbe(C)) return 1e6;
+      if (C.statut === 'réussi' && phraseDe(s).ok) return 0;
+      return 100 + 10 * (vus['a ' + s.adjectif] || 0) + (vus['n ' + s.nom] || 0) + (/\(/.test(s.nom) ? 1000 : 0);
+    };
+    const reste = [...ids], choisis = [];
+    while (reste.length && choisis.length < EXEMPLES) {
+      const i = reste.reduce((m, x) => (rang(x) < rang(m) ? x : m));
+      choisis.push(i); reste.splice(reste.indexOf(i), 1);
+      for (const k of ['a ' + tous[i].adjectif, 'n ' + tous[i].nom]) vus[k] = (vus[k] || 0) + 1;
+    }
+    return choisis;
+  }
+
   // Le résultat du calcul, visible dès la liste : la phrase, ou l'enchaînement s'il manque des formes
   function resultatListe(s) {
     const C = s.calcul || {};
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
-    if (C.statut !== 'réussi') return '';
-    const p = window.phrase(C.precis, s.nom, C.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, C.accompli);
+    if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
+    if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
+    const p = phraseDe(s);
     return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
   }
 
-  // Dans la liste, les syntagmes d'un adjectif sont rangés par chemin
-  const CHEMINS = [
-    ['X', 'Enclenchement par X'], ['Z', 'Enclenchement par Z'],
-    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un verbe substantivé, et '],
-    ['verbe échoué', 'Échec de l’enclenchement par verbe substantivé'],
-    ['Y', 'Enclenchement par Y'], ['W', 'Enclenchement par W'],
-    ['à compléter', 'À compléter'], ["pas d'enclenchement", 'Pas d’enclenchement']];
-  const noteVerbe = cs => [...new Set(cs.map(C => (/ hérite de /.test(C.essais[C.essais.length - 1].raison) ? `ce verbe hérite de ${C.par}` : `on trouve ${C.par} dans le nom`)))].join(', ou ');
-  const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
-  const cheminDe = C => (echecVerbe(C) ? 'verbe échoué' : C.statut !== 'réussi' ? C.statut : C.acte ? 'verbe' : C.par[0]);
+  function ligne(i) {
+    const s = tous[i], C = s.calcul || {}, note = D.store.notes[cle(s)];
+    let b = C.statut !== 'réussi' ? '' : (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
+      + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '');
+    if (note && note.avis) b += `<span class="algo-badge algo-badge--${note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir'}">${esc(note.avis)}</span>`;
+    if (aspectChange(s)) b += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
+    return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${b}${resultatListe(s)}</li>`;
+  }
 
+  let etape = null;                         // null : la page principale ; sinon la page d'une étape
   function afficherListe() {
-    const q = $('recherche').value.trim().toLowerCase();
-    const groupes = {};
-    liste.forEach((s, i) => {
-      if (q && !libelle(s).toLowerCase().includes(q)) return;
-      (groupes[s.adjectif] = groupes[s.adjectif] || []).push(i);
-    });
-    const html = Object.keys(groupes).sort((a, b) => a.localeCompare(b, 'fr')).map(adj =>
-      `<div class="algo-groupe"><div class="section-title">${esc(adj.toUpperCase())}</div>` +
-      CHEMINS.map(([k, titre, note]) => [titre, note, groupes[adj].filter(i => cheminDe(liste[i].calcul || {}) === k)]).filter(g => g[2].length).map(([titre, note, membres]) =>
-      `<h3 class="algo-chemin">${esc(titre)}</h3>${note ? `<p class="algo-msg">${esc(note + noteVerbe(membres.map(i => liste[i].calcul)))}.</p>` : ''}<ul>` +
-      membres.map(i => {
-        const s = liste[i], note = D.store.notes[cle(s)];
-        const C = s.calcul || {};
-        const ty = C.statut === 'réussi'
-          ? (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
-            + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '')
-          : '';
-        let av = '';
-        if (note && note.avis) {
-          const k = note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir';
-          av = `<span class="algo-badge algo-badge--${k}">${esc(note.avis)}</span>`;
-        }
-        if (aspectChange(s)) av += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
-        return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${ty}${av}${resultatListe(s)}</li>`;
-      }).join('') + '</ul>').join('') + '</div>').join('');
-    $('groupes').innerHTML = html || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
+    const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
+    const seule = ETAPES.findIndex(e => e[0] === etape);
+    $('retour-liste').hidden = seule < 0; $('bloc-ajout').hidden = seule >= 0;
+    const titre = (n, t) => `<div class="section-title">${n + 1}. ${esc(t)}</div>`;
+    let html = '';
+    if (seule >= 0) {                       // la liste complète, par adjectif
+      const [k, t, note] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
+      html = `<div class="algo-groupe">${titre(seule, t)}<p class="algo-explication">${esc(note)}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
+        + adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('') + '</div>';
+      if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
+    } else {
+      html = ETAPES.map(([k, t, note], n) => {
+        const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
+        const ex = q ? ids : exemples(ids);
+        return `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note)}</p><ul>${ex.map(ligne).join('')}</ul>`
+          + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</div>';
+      }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
+    }
+    $('groupes').innerHTML = html;
   }
 
   // ------------------------------------------------------------ écran 2
@@ -269,8 +311,8 @@
   window.addEventListener('resize', traits);
 
   function afficher(i) {
-    courant = (i + liste.length) % liste.length;
-    const r = liste[courant];
+    courant = i;
+    const r = tous[courant];
     r.calcul = calc(r);                     // le calcul est refait en entier à chaque ouverture
     $('liste').hidden = true; $('detail').hidden = false;
     $('titre').textContent = libelle(r);
@@ -290,9 +332,22 @@
   }
 
   function fermer() {
-    $('detail').hidden = true; $('liste').hidden = false;
-    history.replaceState(null, '', location.pathname + location.search);
+    $('detail').hidden = true; $('liste').hidden = false; courant = -1;
+    history.replaceState(null, '', location.pathname + location.search + (etape ? '#etape=' + etape : ''));
     afficherListe();
+  }
+  // Précédent, suivant : dans la même étape
+  function voisin(pas) {
+    const ids = deEtape(etapeDe(tous[courant].calcul));
+    ouvrir(ids[(ids.indexOf(courant) + pas + ids.length) % ids.length]);
+  }
+  // L'adresse dit quelle page montrer : #etape=verbe, #refus+courageux, ou rien (page principale)
+  function selonAdresse() {
+    const h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^etape=(.+)$/), i = m ? -1 : tous.findIndex(s => cle(s) === h);
+    if (i >= 0) return ouvrir(i);
+    etape = m && ETAPES.some(e => e[0] === m[1]) ? m[1] : null;
+    $('recherche').value = '';
+    fermer(); $('content').scrollTop = 0; window.scrollTo(0, 0);
   }
 
   // ------------------------------------------------------------ infobulle (classe du dictionnaire)
@@ -311,8 +366,10 @@
   $('recherche').addEventListener('input', afficherListe);
   $('groupes').addEventListener('click', e => { const a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); ouvrir(+a.dataset.i); } });
   $('retour').onclick = fermer;
-  $('prec').onclick = () => ouvrir(courant - 1);
-  $('suiv').onclick = () => ouvrir(courant + 1);
+  $('prec').onclick = () => voisin(-1);
+  $('suiv').onclick = () => voisin(1);
+  $('retour-liste').onclick = () => { location.hash = ''; };
+  window.addEventListener('hashchange', selonAdresse);
   $('sync').onclick = () => synchroniser();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(); });
   window.addEventListener('focus', () => synchroniser());
@@ -323,7 +380,7 @@
     try {
       await api('/api/syntagme', { nom, adjectif });
       $('ajout-nom').value = $('ajout-adj').value = '';
-      await chargerSite(); afficherListe();
+      await chargerSite(); recalculer();
       const i = liste.findIndex(s => s.nom === nom && s.adjectif === adjectif);
       $('ajout-msg').textContent = i >= 0 && liste[i].calcul.statut === 'à compléter' ? 'Ajouté, à compléter.' : 'Ajouté.';
     } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut le mot de passe (en bas de la page).' : err.message; }
@@ -339,8 +396,6 @@
   (async () => {
     await Promise.all([chargerSite().catch(err => { $('groupes').innerHTML = `<p class="err">Chargement impossible : ${esc(err.message)}</p>`; }), synchroniser()]);
     recalculer();
-    const h = decodeURIComponent(location.hash.slice(1));
-    const i = liste.findIndex(s => cle(s) === h);
-    if (i >= 0) afficher(i); else afficherListe();
+    selonAdresse();
   })();
 })();
