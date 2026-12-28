@@ -101,3 +101,19 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 
 .algo-badge--type { border-color: var(--cell-1, #9b6fd6); color: var(--cell-1, #9b6fd6); }
 .algo-type { font-weight: 400; text-transform: none; letter-spacing: 0.02em; }
+
+/* Couleurs des lettres : X et Z (êtres) rouge, Y et W vert — partout, cadres compris */
+.cell.l-xz { --c: #cc3333; --cbg: #fbe3e3; border-color: #cc3333; color: #cc3333; }
+.cell.l-yw { --c: #2a7a2a; --cbg: #e1f2e1; border-color: #2a7a2a; color: #2a7a2a; }
+.cell.cell--nom.l-xz { background: #fbe3e3; }
+.cell.cell--nom.l-yw { background: #e1f2e1; }
+.algo-comprehension .cell { font-weight: 400; }
+.algo-cellules, .algo-essais { margin: 0.4rem 0; padding-left: 1.1rem; }
+.algo-cellules li, .algo-essais li { margin: 0.25rem 0; }
+.algo-lien { position: relative; margin: 0.6rem 0; padding: 0.3rem 0; }
+.algo-lien-ligne { position: relative; z-index: 1; margin: 0.2rem 0 1.4rem; }
+.algo-lien-ligne:last-of-type { margin-bottom: 0.2rem; }
+.algo-lien-mot { display: inline-block; min-width: 5.5rem; font-size: 0.7rem; color: var(--fg-dim); }
+.algo-lien-trait { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.algo-lien-trait line { stroke: #d4a400; stroke-width: 2; }
+.algo-chargement { color: var(--fg-dim); font-size: 0.8rem; }

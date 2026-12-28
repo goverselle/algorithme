@@ -3,11 +3,15 @@
  "verbes": {
   "AVOIR PEUR DE": {
    "forme": "a peur de {O}",
-   "reprise": "en a peur"
+   "reprise": "en a peur",
+   "question_objet": "De quoi a-t-{il} peur ?",
+   "question_sujet": "Qui a peur de {O} ?"
   },
   "FAIRE": {
    "forme": "fait {O}",
-   "reprise": "{le} fait"
+   "reprise": "{le} fait",
+   "question_objet": "Que fait-{il} ?",
+   "question_sujet": "Qui fait {O} ?"
   },
   "COMBATTRE": {
    "forme": "combat {O}",
@@ -99,7 +103,9 @@
   "prix": "m",
   "test": "m",
   "vent": "m",
-  "homme": "m"
+  "homme": "m",
+  "geste": "m",
+  "pierre": "f"
  },
  "feminins": {
   "blanc": "blanche",
