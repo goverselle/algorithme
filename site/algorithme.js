@@ -60,10 +60,11 @@ function faconDeObjet(v, H, dico, vus = new Set()) {
 const aDesFacons = (H, dico) => Object.values(dico).some(e => { if (!e.estUn) return false; const g = genreDe(e); return g.objet && g.verbe === H; });
 
 // L'origine de Y dans le nom : le verbe H lui-même, ou une façon de « H Y » (de préférence sous PERF)
-function origine(N, cel, H, dico, inconnus) {
+function origine(N, cel, H, prep, dico, inconnus) {
   const c = [N.A, N.B].filter(s => {
     if (s.objet !== cel || s.neg) return false;
-    if (s.verbe === H) return true;
+    if (s.verbe === H) return s.prep === prep;
+    if (prep || s.prep) return false;                                 // X ÉCRIRE DANS Y n'est pas une façon de FAIRE Y
     const f = faconDeObjet(s.verbe, H, dico);
     if (f === null) inconnus.add(s.verbe);
     return f;
@@ -81,28 +82,46 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(`cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, H = null, parActe = false;
+  let o = null, H = null, parActe = false, generique = false, lien = true;
 
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
-      const f = S.find(s => s.objet === c && !s.prep && aDesFacons(s.verbe, dico));      // ex. X FAIRE Y (mais pas X FAIRE À Y)
-      H = f ? f.verbe : null;
-      const fa = f && acte ? faconDe(acte, H, dico) : false;           // le nom nomme-t-il une façon de H ?
-      if (fa === null) inconnus.add(acte);
-      parActe = fa === true;
-      o = f && !parActe && cel ? origine(N, cel, H, dico, inconnus) : null;
-      ok = !f || parActe || !!o;
-      raison = !f ? `${c} accepte tout nom` : parActe ? `${motNom} est le nom de ${acte}, qui est une façon de ${H}` : o ? `${H} ${motNom} : ${ecrire(o)}` : inconnus.size ? 'on ne sait pas' : !cel ? `${motNom} n'est pas le nom d'une façon de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
+      // Le lien : un verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
+      let exige = null; lien = false;
+      for (const f of S.filter(s => s.objet === c || s.sujet === c)) {
+        const h = f.verbe, objet = f.objet === c, gen = objet && !f.prep && aDesFacons(h, dico);   // gen : ex. X FAIRE Y (mais pas X FAIRE À Y)
+        if (gen) exige = exige || h;
+        if (objet && !f.prep && acte) {                               // le nom nomme-t-il une façon de h ?
+          const fa = faconDe(acte, h, dico);
+          if (fa === null && gen) inconnus.add(acte);
+          if (fa) { lien = parActe = true; H = h; raison = `${motNom} est le nom de ${acte}, qui est une façon de ${h}`; break; }
+        }
+        if (objet && cel) {                                           // h, ou une façon de h, a-t-il l'objet que nomme le nom ?
+          const s = origine(N, cel, h, f.prep, dico, gen ? inconnus : new Set());
+          if (s) { lien = true; H = h; o = s; generique = gen; raison = `${h} ${motNom} : ${ecrire(s)}`; break; }
+        }
+        if (!objet && cel) {                                          // le nom dit-il la même chose de ce qu'il nomme ?
+          const s = [N.A, N.B].find(x => x.sujet === cel && !x.neg && x.verbe === h);
+          if (s) { lien = true; H = h; raison = `${motNom} : ${ecrire(s)}`; break; }
+        }
+      }
+      ok = lien || !exige;
+      if (!lien) {
+        const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
+        if (exige) H = exige;
+        raison = !exige ? `aucun verbe de ${motAdj} (${verbes}) ne se retrouve dans ${motNom}` : inconnus.size ? 'on ne sait pas'
+          : !cel ? `${motNom} n'est pas le nom d'une façon de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
+      }
     }
-    essais.push({ cellule: c, ok, raison }); if (ok) break;
+    essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
   }
   const e = essais[essais.length - 1];
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = { [e.cellule]: M };
-  const r = { statut: 'réussi', par: e.cellule, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
+  const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
   r.precis = r.general;
 
   // 2. SPÉCIFICATION
@@ -128,7 +147,8 @@ function calculer(motNom, motAdj, dico) {
     o = { ...o, reste: '' };
     const suite = enA ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
     const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
-      : s.objet === e.cellule ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})` : ecrire(s, g);
+      : s.objet === e.cellule && s.prep === 'DE' && generique ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})`
+      : ecrire(o.perf && s.objet === e.cellule && s.sujet === o.sujet && !s.modal ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   }
   if (inconnus.size) r.aVerifier = [...inconnus];

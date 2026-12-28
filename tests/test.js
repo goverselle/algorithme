@@ -22,10 +22,20 @@ const apos = s => s.replace(/’/g, "'");
   const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
   console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
   let echecs = 0;
-  for (const [nom, adj, info] of depart.syntagmes) {
+  // D'autres adjectifs, vérifiés sans être dans la liste du site
+  const AUTRES = [
+    ['livre', 'anonyme', { aspect: 'PERF (X ÉCRIRE LIVRE) PT NEG PERF (X SIGNER LIVRE)' }],
+    ['refus', 'habituel', { aspect: 'X REFUSER DC REFUSER ÊTRE NORMAL' }],
+    ['réponse', 'douloureux', { aspect: 'X DIRE RÉPONSE DC X AVOIR MAL' }],
+    ['homme', 'généreux', { aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
+    ['homme', 'vacant', { lien: false }],
+    ['vent', 'courageux', { statut: "pas d'enclenchement" }],
+    ['cahier', 'courageux', { statut: 'à compléter' }],        // AVOIR : le dictionnaire ne dit pas si c'est une façon de FAIRE Y
+  ];
+  for (const [nom, adj, info] of [...depart.syntagmes, ...AUTRES]) {
     const r = calculer(nom, adj, dico);
     console.log(`== ${nom} ${adj} : ${r.statut}${r.par ? ' par ' + r.par : ''}`);
-    for (const e of r.essais || []) console.log(`   ${e.cellule} ${e.ok ? 'réussi' : 'échoué'} — ${e.raison}`);
+    for (const e of r.essais || []) console.log(`   ${e.cellule} ${e.ok ? (e.lien ? 'réussi' : 'accepté, lien non trouvé') : 'échoué'} — ${e.raison}`);
     if (r.manque) console.log('   à compléter : ' + r.manque.join(' ; '));
     let finale = null;
     if (r.statut === 'réussi') {
@@ -42,6 +52,11 @@ const apos = s => s.replace(/’/g, "'");
       const ok = r.precis === info.aspect;
       if (!ok) echecs++;
       console.log(`   enchaînement attendu : ${info.aspect}  → ${ok ? 'OK' : 'ÉCHEC'}`);
+    }
+    for (const k of ['statut', 'lien']) if (info && k in info) {
+      const ok = r[k] === info[k];
+      if (!ok) echecs++;
+      console.log(`   ${k} attendu : ${info[k]}  → ${ok ? 'OK' : 'ÉCHEC'}`);
     }
     if (info && info.attendu) {
       const ok = finale && apos(finale) === apos(info.attendu);

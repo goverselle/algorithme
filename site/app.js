@@ -152,6 +152,7 @@
         const C = s.calcul || {};
         const ty = C.statut === 'réussi'
           ? `<span class="algo-badge algo-badge--type">enclenchement par ${esc(C.par)}</span>`
+            + (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
             + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '')
           : '';
         const ac = C.statut === 'réussi' ? '' : C.statut === 'à compléter' ? '<span class="algo-badge algo-badge--acompleter">à compléter</span>'
@@ -197,7 +198,7 @@
     // 2. Enclenchement
     out.push(section(2, 'Enclenchement', (C.essais || []).length ? '<button class="filter-btn" id="tout-deplier">Tout déplier</button>' : ''));
     for (const e of C.essais || [])
-      out.push(pli(`Enclenchement par ${formule(e.cellule, [e.cellule])} — ${e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
+      out.push(pli(`Enclenchement par ${formule(e.cellule, [e.cellule])} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
     if (C.statut === 'à compléter') out.push(`<p><b>À compléter.</b> Il manque : ${(C.manque || []).map(motOuTexte).join(' ; ')}.</p>`);
     if (C.statut === "pas d'enclenchement") out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut !== 'réussi') return out.join('');
@@ -220,7 +221,7 @@
     // 4. Le résultat : d'abord le général, puis le précis s'il est différent
     out.push(section(4, 'Le résultat'));
     const NOM = nm.toUpperCase(), lignes = [[sp ? `Avec ${sp.de}` : 'Général', C.general]];
-    if (C.precis !== C.general) lignes.push([sp ? `Avec ${sp.en}` : 'Après répartition', C.precis]);
+    if (C.precis !== C.general) lignes.push([sp ? `Avec ${sp.en}` : 'Précis', C.precis]);
     for (const [titre, aspect] of lignes) {
       if (lignes.length > 1) out.push(`<div class="algo-par">${esc(titre)}</div>`);
       out.push(`<div class="algo-sous">${formule(aspect, [], [{ mot: NOM, L: C.par }])}</div>`);
