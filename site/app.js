@@ -217,21 +217,16 @@
                 + `<div class="algo-sous">${formule(t.aspectPropre || '', [], [], [t.celluleNom])}</div>`) + '</li>';
         } else if (t.verbe) c += `<li>b. Le verbe ${esc(t.verbe)} précise ce que doit être ${formule(t.L, [t.L])} : ${t.ok ? 'oui, ' + esc(Un(nm).toLowerCase()) + ' ' + esc(nm) + ' convient' : 'non'}.</li>`;
         else if (nm) c += `<li>b. Aucun verbe ne précise ${formule(t.L, [t.L])} : ${esc(Un(nm).toLowerCase())} ${esc(nm)} convient.</li>`;
-        if (t.ok && t.terme) {
-          c += `<li>c. Terme commun : <span class="algo-commun">${esc(t.terme)}</span>.`
-            + `<div class="algo-lien"><div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(r.adjectif)}</span>${formule(A.aspect, [t.L], [], [], t.terme)}</div><svg class="algo-lien-trait" aria-hidden="true"></svg>`
-            + `<div class="algo-lien-ligne"><span class="algo-lien-mot">${esc(t.de ? nomCourt(t.de) : nm)}</span>${formule(t.aspectNom || '', [], [], [t.L], t.terme)}</div></div></li>`;
-        } else if (t.ok) c += `<li>c. Pas de terme à partager : ${formule(t.L, [t.L])} n’exige rien.</li>`;
-        else if (t.manque && t.manque.length) c += `<li>c. Il manque : ${[...new Set(t.manque)].map(m => lienMot(m)).join(', ')}.</li>`;
+        if (!t.ok && t.manque && t.manque.length) c += `<li>Il manque : ${[...new Set(t.manque)].map(m => lienMot(m)).join(', ')}.</li>`;
         if (t.ok) {
-          c += `<li>d. ${formule(t.L, [], [], [t.L])} = <span class="cell cell--nom ${coul(t.L)}">${esc(nm || 'un')}</span></li>`;
+          c += `<li>c. ${formule(t.L, [], [], [t.L])} = <span class="cell cell--nom ${coul(t.L)}">${esc(nm || 'un')}</span></li>`;
           const sp = t.specification;
-          if (/^[XZ]/.test(t.L) && nm) c += `<li>e. ${sp ? `<span class="algo-commun">${esc(sp.terme)}</span> se spécifie-t-il ? ` + (sp.spec
+          if (/^[XZ]/.test(t.L) && nm) c += `<li>d. ${sp ? `<span class="algo-commun">${esc(sp.terme)}</span> se spécifie-t-il ? ` + (sp.spec
               ? `Oui : <b>${esc(sp.terme)} se spécifie en ${lienMot(sp.spec, sp.spec)}</b>${sp.candidats && sp.candidats.length > 1 ? ` <span class="algo-msg">(candidats : ${sp.candidats.map(esc).join(', ')} ; celui du second segment est pris)</span>` : ''}. Il remplace ${esc(sp.terme)}${sp.objet ? ' ' + esc(sp.objet) : ''} partout où ${esc(sp.objet || '')} apparaît.`
               : `${esc(sp.terme)} cherche à se spécifier, mais rien dans ${lienMot(nm)} ne le précise. Il reste général.`)
             : 'Pas de terme générique à spécifier dans ' + esc(r.adjectif) + '.'}</li>`;
           const rr = C.resultats.find(x => x.L === t.L);
-          c += `<li>${/^[XZ]/.test(t.L) && nm ? 'f' : 'e'}. Aspect obtenu : ${formule(t.aspectObtenu || '', (rr || { ouvertes: [] }).ouvertes.map(o => o.L), [{ mot: nm ? nm.toUpperCase() : 'UN', L: t.L }])}</li>`;
+          c += `<li>${/^[XZ]/.test(t.L) && nm ? 'e' : 'd'}. Aspect obtenu : ${formule(t.aspectObtenu || '', (rr || { ouvertes: [] }).ouvertes.map(o => o.L), [{ mot: nm ? nm.toUpperCase() : 'UN', L: t.L }])}</li>`;
           if (rr) c += rr.ouvertes.map(o => `<li>Reste ouvert : ${formule(o.L, [o.L])}.${o.question ? ' ' + esc(o.question) + ' La suite de la phrase peut le dire.' : ''}</li>`).join('');
         }
         const chemin = t.chemin && t.chemin.length ? `<p>Chemin d’héritage : ${lienMot(nm)} → ${t.chemin.map(x => lienMot(x, nomCourt(x))).join(' → ')}</p>` : '';
