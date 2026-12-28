@@ -82,11 +82,22 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, H = null, parActe = false, generique = false, lien = true;
+  let o = null, H = null, generique = false, lien = true;
 
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
+    // Avant Y, l'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe. Si ce verbe hérite du verbe H dont Y est l'objet (FAIRE),
+    // l'enclenchement se fait par H : c'est le verbe qu'on fait, pas le nom (X FAIRE Y devient X REFUSER).
+    if (acte && !/^[XZ]/.test(c)) {
+      const hs = [...new Set(S.filter(s => s.objet === c && !s.prep).map(s => s.verbe))], h = hs.find(v => faconDe(acte, v, dico));
+      if (h) { H = h; lien = true; essais.push({ cellule: h, acte: true, lettre: c, ok: true, lien, raison: `${motNom} est un BLOC : ${acte} substantivé, et ${acte} hérite de ${h}` }); break; }
+      const q = hs.find(v => aDesFacons(v, dico));
+      if (q) {
+        const inconnu = faconDe(acte, q, dico) === null; if (inconnu) inconnus.add(acte);
+        essais.push({ cellule: q, acte: true, lettre: c, ok: false, lien: false, raison: `${motNom} est un BLOC : ${acte} substantivé, ${inconnu ? `et on ne sait pas si ${acte} hérite de ${q}` : `et ${acte} n'hérite pas de ${q}`}` });
+      }
+    }
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
       // Le lien : un verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
@@ -94,11 +105,6 @@ function calculer(motNom, motAdj, dico) {
       for (const f of S.filter(s => s.objet === c || s.sujet === c)) {
         const h = f.verbe, objet = f.objet === c, gen = objet && !f.prep && aDesFacons(h, dico);   // gen : ex. X FAIRE Y (mais pas X FAIRE À Y)
         if (gen) exige = exige || h;
-        if (objet && !f.prep && acte) {                               // le nom nomme-t-il une façon de h ?
-          const fa = faconDe(acte, h, dico);
-          if (fa === null && gen) inconnus.add(acte);
-          if (fa) { lien = parActe = true; H = h; raison = `${motNom} est un BLOC, le nom de ${acte}, et ${acte} hérite de ${h}`; break; }
-        }
         if (objet && cel) {                                           // h, ou une façon de h, a-t-il l'objet que nomme le nom ?
           const s = origine(N, cel, h, f.prep, dico, gen ? inconnus : new Set());
           if (s) { lien = true; H = h; o = s; generique = gen; raison = `${h} ${motNom} : ${ecrire(s)}`; break; }
@@ -113,14 +119,14 @@ function calculer(motNom, motAdj, dico) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
         if (exige) H = exige;
         raison = !exige ? `aucun verbe de ${motAdj} (${verbes}) ne se retrouve dans ${motNom}` : inconnus.size ? 'on ne sait pas'
-          : !cel ? `${motNom} est un BLOC, le nom de ${acte}, et ${acte} n'hérite pas de ${H}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
+          : !cel ? `${motNom} est un BLOC, pas un ${c}` : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
       }
     }
     essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
   }
   const e = essais[essais.length - 1];
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
-  const parX = /^[XZ]/.test(e.cellule), g = { [e.cellule]: M };
+  const parX = /^[XZ]/.test(e.cellule), g = { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
   r.precis = r.general;
 
@@ -134,12 +140,12 @@ function calculer(motNom, motAdj, dico) {
       const ec = s => s.verbe === h ? ecrire({ ...s, verbe: v.verbe, objet: null, prep: null }, g) : ecrire(s, { ...g, [y]: v.verbe });
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`; break;
     }
-  } else if (parActe) {
-    // Nom d'acte : H Y devient le verbe du nom, dans les deux segments
+  } else if (e.acte) {
+    // Par verbe substantivé : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
     r.acte = acte;
     r.specification = { de: H, en: acte, segment: 'nom' };
-    const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { ...g, [e.cellule]: acte });
-    r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
+    const ec = s => s.verbe === H ? ecrire({ ...s, verbe: acte, objet: null, prep: null }, g) : ecrire(s, { [e.lettre]: acte });
+    r.general = r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (o) {
     const enA = o === N.A;
     if (o.verbe !== H) r.specification = { de: H, en: o.verbe, segment: enA ? 'A' : 'B' };

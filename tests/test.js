@@ -27,7 +27,8 @@ const apos = s => s.replace(/’/g, "'");
     ['livre', 'anonyme', { aspect: 'PERF (X ÉCRIRE LIVRE) PT NEG PERF (X SIGNER LIVRE)' }],
     ['refus', 'habituel', { aspect: 'X REFUSER DC REFUSER ÊTRE NORMAL' }],
     ['réponse', 'douloureux', { aspect: 'X RÉPONDRE DC X AVOIR MAL' }],
-    ['preuve', 'courageux', { aspect: 'X AVOIR PEUR DE PROUVER PT X PROUVER', attendu: "Quelqu'un a peur de prouver, pourtant il a prouvé." }],
+    ['preuve', 'courageux', { aspect: 'X AVOIR PEUR DE PROUVER PT X PROUVER', attendu: "Quelqu'un avait peur de prouver, pourtant il a prouvé." }],
+    ['mort', 'courageux', { statut: "pas d'enclenchement" }],
     ['homme', 'généreux', { aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
     ['homme', 'vacant', { lien: false }],
     ['vent', 'courageux', { statut: "pas d'enclenchement" }],
@@ -54,7 +55,7 @@ const apos = s => s.replace(/’/g, "'");
       if (!ok) echecs++;
       console.log(`   enchaînement attendu : ${info.aspect}  → ${ok ? 'OK' : 'ÉCHEC'}`);
     }
-    for (const k of ['statut', 'lien']) if (info && k in info) {
+    for (const k of ['statut', 'lien', 'par']) if (info && k in info) {
       const ok = r[k] === info[k];
       if (!ok) echecs++;
       console.log(`   ${k} attendu : ${info[k]}  → ${ok ? 'OK' : 'ÉCHEC'}`);

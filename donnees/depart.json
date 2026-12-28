@@ -33,7 +33,8 @@
    "courageux",
    {
     "aspect": "X AVOIR PEUR DE RÉPONDRE PT X RÉPONDRE",
-    "attendu": "Quelqu'un a peur de répondre, pourtant il a répondu."
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de répondre, pourtant il a répondu."
    }
   ],
   [
@@ -41,7 +42,8 @@
    "courageux",
    {
     "aspect": "X AVOIR PEUR DE DÉCIDER PT X DÉCIDER",
-    "attendu": "Quelqu'un a peur de décider, pourtant il a décidé."
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de décider, pourtant il a décidé."
    }
   ],
   [
@@ -49,7 +51,8 @@
    "courageux",
    {
     "aspect": "X AVOIR PEUR DE CHOISIR PT X CHOISIR",
-    "attendu": "Quelqu'un a peur de choisir, pourtant il a choisi."
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de choisir, pourtant il a choisi."
    }
   ],
   [
@@ -57,7 +60,8 @@
    "courageux",
    {
     "aspect": "X AVOIR PEUR DE REFUSER PT X REFUSER",
-    "attendu": "Quelqu'un a peur de refuser, pourtant il a refusé."
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de refuser, pourtant il a refusé."
    }
   ],
   [
@@ -65,7 +69,8 @@
    "courageux",
    {
     "aspect": "X AVOIR PEUR DE SACRIFIER PT X SACRIFIER",
-    "attendu": "Quelqu'un a peur de sacrifier, pourtant il a sacrifié."
+    "par": "FAIRE",
+    "attendu": "Quelqu'un avait peur de sacrifier, pourtant il a sacrifié."
    }
   ],
   [
