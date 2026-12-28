@@ -159,7 +159,7 @@
         const s = liste[i], note = D.store.notes[cle(s)];
         const C = s.calcul || {};
         const ty = C.statut === 'réussi'
-          ? `<span class="algo-badge algo-badge--type">enclenchement par ${C.acte ? 'verbe substantivé' : esc(C.par)}</span>`
+          ? `<span class="algo-badge algo-badge--type">${C.acte ? 'interprétation par nom substantivé' : `enclenchement par ${esc(C.par)}`}</span>`
             + (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
             + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '')
           : '';
@@ -206,7 +206,7 @@
     // 2. Enclenchement
     out.push(section(2, 'Enclenchement', (C.essais || []).length ? '<button class="filter-btn" id="tout-deplier">Tout déplier</button>' : ''));
     for (const e of C.essais || [])
-      out.push(pli(`Enclenchement par ${e.acte ? `verbe substantivé (qui hérite de ${esc(e.cellule)})` : formule(e.cellule, [e.cellule])} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
+      out.push(pli(`${e.acte ? `Interprétation par nom substantivé (son verbe hérite de ${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
     if (C.statut === 'à compléter') out.push(`<p><b>À compléter.</b> Il manque : ${(C.manque || []).map(motOuTexte).join(' ; ')}.</p>`);
     if (C.statut === "pas d'enclenchement") out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut !== 'réussi') return out.join('');
