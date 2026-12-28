@@ -156,3 +156,6 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-suite { font-size: 0.8rem; margin: 0.6rem 0 1.6rem 1rem; font-weight: 700; }
 #retour-liste-nav { margin: 0.8rem 0 0; }
 #retour-liste[hidden], #bloc-ajout[hidden] { display: none; }
+.algo-liste-resultat { margin-bottom: 0; }
+.algo-liste-aspect { margin: 0 0 12px; font-size: 0.72rem; opacity: 0.75; }
+.algo-liste-aspect .formula { font-size: inherit; margin: 0; }

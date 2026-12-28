@@ -1,10 +1,11 @@
-// phrase.js : la phrase française d'un aspect calculé (r.general, r.precis).
-// Aucun mot du lexique ici : les formes des verbes (champ « formes » : présent, imparfait, passé composé,
-// subjonctif, infinitif) et le genre des noms (champ « genre ») sont lus dans le dictionnaire.
-// Seule la grammaire est écrite : articles, pronoms, ne… pas, que, de, à.
+// phrase.js : l'enchaînement français d'un aspect calculé (r.general, r.precis).
+// Aucun mot du lexique ici : les formes des verbes et le genre des noms sont lus dans le dictionnaire,
+// ou dans formes.js pour les verbes qui n'y ont pas d'entrée. Seule la grammaire est écrite ici.
 // Une lettre ouverte est marquée ⟦o:X|…⟧, le nom ⟦p:Y|…⟧ : l'interface les encadre.
+const GRAMMAIRE = typeof require !== 'undefined' ? require('./formes.js') : { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PREPOSITION, A_LUI };
 const voyelle = s => /^[aeiouyhéèêëàâîïôûœ]/i.test(s.replace(/⟦[^|]*\|/g, ''));
 const LETTRE_SEULE = /^[XYZW]['’]*$/;
+const PREPS = 'DE|À|AVEC|SUR|DANS|POUR|COMME';
 
 // DC / PT au premier niveau (hors parenthèses)
 function couper(t) {
@@ -16,28 +17,46 @@ function couper(t) {
   return null;
 }
 
-// Le plus long mot du dictionnaire par lequel t commence (avec ou sans formes)
-function motEn(t, dico, avecFormes) {
+const formesDe = (v, dico) => (dico[v] && dico[v].formes) || GRAMMAIRE.FORMES[v] || null;
+const commence = (t, k) => t === k || t.startsWith(k + ' ');
+// Le plus long verbe connu par lequel t commence
+function motEn(t, dico) {
   let k0 = null;
-  for (const k in dico) if ((!avecFormes || dico[k].formes) && (t === k || t.startsWith(k + ' ')) && (!k0 || k.length > k0.length)) k0 = k;
+  for (const src of [dico, GRAMMAIRE.FORMES]) for (const k in src) if (commence(t, k) && formesDe(k, dico) && (!k0 || k.length > k0.length)) k0 = k;
   return k0;
 }
 
 function segment(t, M, dico, manque) {
-  const s = { neg: false, perf: false, modal: null, prep: null, objet: null };
+  const s = { neg: false, perf: false, modal: null, prep: null, objet: null, objet2: null, encore: false, attribut: null };
   let m; t = t.trim();
-  if (/^NEG /.test(t)) { s.neg = true; t = t.slice(4); }
-  if ((m = t.match(/^PERF ?\((.*)\)$/))) { s.perf = true; t = m[1].trim(); if (/^NEG /.test(t)) { s.neg = !s.neg; t = t.slice(4); } }
-  if (M && (t === M || t.startsWith(M + ' '))) { s.sujet = M; t = t.slice(M.length).trim(); }
+  const nier = () => { if (/^NEG /.test(t)) { s.neg = !s.neg; t = t.slice(4); } };
+  nier();
+  if ((m = t.match(/^PERF ?\((.*)\)$/))) { s.perf = true; t = m[1].trim(); nier(); }
+  if (M && commence(t, M)) { s.sujet = M; t = t.slice(M.length).trim(); }
   else if ((m = t.match(/^([XYZW]['’]*) (.*)$/))) { s.sujet = m[1]; t = m[2]; }
+  else if ((m = motEn(t, dico)) && / ÊTRE /.test(t)) { s.sujet = m; s.sujetVerbe = true; t = t.slice(m.length).trim(); }     // REFUSER ÊTRE NORMAL
   else { manque.push(`sujet de « ${t} »`); return null; }
-  if (/^NEG /.test(t)) { s.neg = !s.neg; t = t.slice(4); }
-  if ((m = t.match(/^(DEVOIR|POUVOIR|VOULOIR) (?=\S)/))) { s.modal = m[1]; t = t.slice(m[0].length); }
-  const v = motEn(t, dico, true);
-  if (!v) { manque.push(`formes de ${motEn(t, dico, false) || t.split(' (')[0]}`); return null; }
+  nier();
+  if (/^\(ENCORE\) /.test(t)) { s.encore = true; t = t.slice(9); }
+  if ((m = t.match(/^(DEVOIR|POUVOIR|VOULOIR) (?=\S)/)) && motEn(t.slice(m[0].length), dico) && t.slice(m[0].length) !== M) { s.modal = m[1]; t = t.slice(m[0].length); }
+  if (GRAMMAIRE.ATTRIBUTS[t]) t = 'ÊTRE ' + t;                          // Y ENTIER
+  const v = motEn(t, dico);
+  if (!v) { manque.push(`formes de ${t.split(' (')[0]}`); return null; }
   s.verbe = v; t = t.slice(v.length).trim();
-  if ((m = t.match(/^(DE|À|AVEC|SUR|DANS) (.*)$/))) { s.prep = m[1]; t = m[2]; }
+  if (/ À$/.test(v)) s.prep = 'À';                                      // FAIRE À Y
+  if (v === 'ÊTRE' || v === 'RESTER') {
+    const a = Object.keys(GRAMMAIRE.ATTRIBUTS).filter(k => commence(t, k)).sort((x, y) => y.length - x.length)[0];
+    if (!a) { manque.push(`« ${v} ${t} »`); return null; }
+    s.attribut = a; t = t.slice(a.length).trim();
+  }
+  if ((m = t.match(new RegExp(`^(${PREPS}) (.*)$`)))) { s.prep = m[1]; t = m[2]; }
+  if (t && !t.startsWith('(')) {                                        // deux objets : Y À Z
+    const un = M && commence(t, M) ? M : (t.match(/^[XYZW]['’]*(?= )/) || [null])[0];
+    if (un && (m = t.slice(un.length).trim().match(new RegExp(`^(${PREPS}) (\\S.*)$`)))) { s.objet2 = { prep: m[1], tok: m[2] }; t = un; }
+  }
   if (t) s.objet = t;
+  if (s.objet && !s.prep && GRAMMAIRE.PREPOSITION[v]) s.prep = GRAMMAIRE.PREPOSITION[v];
+  if (v === 'ASSIGNER' && s.objet2) [s.objet, s.prep, s.objet2] = [s.objet2.tok, null, { prep: 'À', tok: s.objet }];             // on assigne Y à X
   return s;
 }
 
@@ -53,70 +72,113 @@ function avecPrep(prep, txt) {
 
 // accompli : les verbes de l'acte (CHOIX : CHOISIR ; LIVRE : FAIRE, ÉCRIRE) ; l'acte est accompli, donc passé composé,
 // et ce qui le précède est à l'imparfait : « avait peur de choisir, pourtant il a choisi »
-function phrase(aspect, nom, L, dico, aspectAdj, accompli) {
+// qui : { lettre, texte }, quand on sait qui est X (« celui qui décide »)
+function phrase(aspect, nom, L, dico, aspectAdj, accompli, qui) {
   const M = (nom || '').toUpperCase(), manque = [], vus = new Set();
   const t = couper(aspect || '');
   if (!t) return { ok: false, manque: ['aspect illisible'] };
-  const genre = M && dico[M] ? dico[M].genre : null;
+  const genre = M && dico[M] ? dico[M].genre : null, etre = c => /^[XZ]/.test(c);
   const gn = () => {
     if (!genre) { manque.push(`genre de ${M}`); return '?'; }
-    const n = nom.toLowerCase();
+    const n = nom.toLowerCase().replace(/ \(nom\)$/, '');
     return `⟦p:${L}|${voyelle(n) ? 'l’' : genre === 'f' ? 'la ' : 'le '}${n}⟧`;
   };
   const forme = (v, temps) => {
-    const f = dico[v] && dico[v].formes && dico[v].formes[temps];
-    if (!f) { manque.push(`${temps} de ${v}`); return '?'; }
-    return f;
+    const f = formesDe(v, dico);
+    if (!f || !f[temps]) { manque.push(`${temps} de ${v}`); return '?'; }
+    return f[temps].replace(/'/g, '’');
   };
-  const il = () => (genre === 'f' ? 'elle' : 'il');
+  const personne = tok => (tok === M ? etre(L) : etre(tok));           // un être (lui) ou une chose (y, en)
+  const compte = tok => (aspect.match(new RegExp(`(^|[ (])${tok}(?=[ )]|$)`, 'g')) || []).length;
+  // Une lettre ouverte, à sa première mention
+  const indefini = tok => {
+    const autre = [...vus].some(x => x !== tok && LETTRE_SEULE.test(x) && etre(x) === etre(tok)); vus.add(tok);
+    if (qui && tok === qui.lettre) return `⟦o:${tok}|${qui.texte}⟧`;
+    return `⟦o:${tok}|${etre(tok) ? (autre ? 'quelqu’un d’autre' : 'quelqu’un') : autre ? 'autre chose' : 'quelque chose'}⟧`;
+  };
+  const nul = (tok, neg) => neg && LETTRE_SEULE.test(tok) && !vus.has(tok) && compte(tok) === 1 && !(qui && tok === qui.lettre);
 
-  function sujet(tok, sub) {
-    const premier = !vus.has(tok); vus.add(tok);
-    if (tok === M) return premier ? gn() : il();
-    if (/^[XZ]/.test(tok)) return sub ? `⟦o:${tok}|on⟧` : premier ? `⟦o:${tok}|quelqu’un⟧` : 'il';
-    return premier ? `⟦o:${tok}|quelque chose⟧` : 'il';
+  // Le sujet : { txt, f (féminin), vide (personne, rien), ce }
+  function sujet(s, sub) {
+    const tok = s.sujet;
+    if (s.sujetVerbe) return { txt: 'ce', ce: true };
+    if (tok === M) { const premier = !vus.has(M); if (!sub) vus.add(M); return { txt: premier || sub ? gn() : genre === 'f' ? 'elle' : 'il', f: genre === 'f' }; }
+    if (sub && etre(tok)) { vus.add(tok); return { txt: `⟦o:${tok}|on⟧` }; }
+    if (nul(tok, s.neg)) { return { txt: `⟦o:${tok}|${etre(tok) ? 'personne' : 'rien'}⟧`, vide: true }; }
+    if (!vus.has(tok)) return { txt: indefini(tok) };
+    if (etre(tok)) return { txt: 'il' };
+    return s.verbe === 'ÊTRE' && !s.modal ? { txt: 'ce', ce: true } : { txt: 'cela' };
   }
 
-  // Le verbe conjugué, avec un pronom complément éventuel et la négation
-  function verbe(s, temps, clitique) {
-    const v = s.modal ? `${forme(s.modal, temps)} ${forme(s.verbe, 'infinitif')}` : forme(s.verbe, temps);
-    const elide = (c, w) => (c === 'le' || c === 'la') && voyelle(w) ? 'l’' + w : c + ' ' + w;
-    if (temps === 'infinitif') return (s.neg ? 'ne pas ' : '') + (clitique ? elide(clitique, v) : v);
-    const [premier, ...reste] = v.split(' ');
-    let tete = clitique ? elide(clitique, premier) : premier;
-    if (s.neg) tete = (voyelle(tete) ? 'n’' : 'ne ') + tete + ' pas';
-    return [tete, ...reste].join(' ');
-  }
-
-  // Ce qui suit le verbe : { clitique } ou { apres }
-  function objet(s) {
-    const o = s.objet;
-    if (!o) return {};
-    if (o.startsWith('(') && o.endsWith(')')) {                       // une proposition
-      const p = segment(o.slice(1, -1), M, dico, manque); if (!p) return { apres: '?' };
-      if (p.sujet === s.sujet) {                                       // même sujet : de + infinitif
-        const pa = (aspectAdj || '').match(new RegExp(s.verbe + ' (DE|À) '));
-        const ob = objet(p);
-        return { apres: avecPrep(pa ? pa[1] : null, verbe(p, 'infinitif', ob.clitique) + (ob.apres ? ' ' + ob.apres : '')) };
+  // Ce qui suit le verbe : { cl : pronoms avant le verbe, apres : [groupes], rien }
+  function complements(s) {
+    const cl = [], apres = []; let rien = false;
+    const place = (tok, prep, second) => {
+      if (tok === M && !vus.has(M)) { vus.add(M); apres.push(avecPrep(prep, gn())); return; }
+      if (tok !== M && !LETTRE_SEULE.test(tok)) {
+        if (formesDe(tok, dico)) { apres.push(avecPrep(prep, forme(tok, 'infinitif'))); return; }
+        manque.push(`« ${tok} »`); return;
       }
-      const su = sujet(p.sujet, true), ob = objet(p);                  // autre sujet : que + subjonctif
-      return { apres: (voyelle(su) ? 'qu’' : 'que ') + su + ' ' + verbe(p, 'subjonctif', ob.clitique) + (ob.apres ? ' ' + ob.apres : '') };
+      if (!second && !prep && nul(tok, s.neg)) { vus.add(tok); if (etre(tok)) apres.push('⟦o:' + tok + '|personne⟧'); rien = etre(tok) ? 'personne' : 'rien'; return; }
+      if (!vus.has(tok)) { apres.push(avecPrep(prep, indefini(tok))); return; }
+      const f = tok === M && genre === 'f', lui = f ? 'elle' : 'lui';     // déjà nommé : un pronom
+      if (!prep) cl.push(f ? 'la' : 'le');
+      else if (prep === 'DE') { if (personne(tok)) apres.push(avecPrep('DE', lui)); else cl.push('en'); }
+      else if (prep === 'À') { if (!personne(tok)) cl.push('y'); else if (GRAMMAIRE.A_LUI.includes(s.verbe) || s.attribut) apres.push('à ' + lui); else cl.push('lui'); }
+      else if (prep === 'COMME') apres.push('comme ' + (tok === M ? gn() : 'tel'));
+      else apres.push(prep.toLowerCase() + ' ' + (personne(tok) ? lui : 'cela'));
+    };
+    const o = s.objet;
+    if (!o) {
+      if (s.verbe === 'FAIRE') { if (vus.has('∅')) cl.push('le'); else { vus.add('∅'); apres.push('quelque chose'); } }
+      else if (s.neg && GRAMMAIRE.SANS_OBJET_NEG[s.verbe]) rien = GRAMMAIRE.SANS_OBJET_NEG[s.verbe];
+      else if (GRAMMAIRE.SANS_OBJET[s.verbe]) apres.push(GRAMMAIRE.SANS_OBJET[s.verbe]);
+    } else if (o.startsWith('(') && o.endsWith(')')) {                  // une proposition
+      const p = segment(o.slice(1, -1), M, dico, manque); if (!p) return { cl, apres: ['?'] };
+      if (p.sujet === s.sujet) {                                        // même sujet : de + infinitif
+        const pa = (aspectAdj || '').match(new RegExp(s.verbe + ' (DE|À) '));
+        apres.push(avecPrep(pa ? pa[1] : null, groupe(p, 'infinitif', {}, complements(p))));
+      } else {                                                          // autre sujet : que + subjonctif
+        const su = sujet(p, true), c = complements(p); if (p.sujet !== M) vus.delete(M);
+        apres.push((voyelle(su.txt) ? 'qu’' : 'que ') + su.txt + ' ' + groupe(p, 'subjonctif', su, c));
+      }
+    } else { place(o, s.prep, false); if (s.objet2) place(s.objet2.tok, s.objet2.prep, true); }
+    return { cl, apres, rien };
+  }
+
+  // Le verbe avec ses pronoms, sa négation, son attribut et ses compléments
+  function groupe(s, temps, su, c) {
+    const colle = (p, w) => (/^(le|la)$/.test(p) && voyelle(w) ? 'l’' + w : p + ' ' + w);
+    const pronoms = f => {                                              // « s’inquiète » + en → « s’en inquiète »
+      const r = f.match(/^(s’|se )(.*)$/); let w = r ? r[2] : f;
+      for (const p of [...c.cl].reverse()) w = colle(p, w);
+      return r ? (voyelle(w) ? 's’' : 'se ') + w : w;
+    };
+    const oblige = s.modal === 'DEVOIR' && s.neg, pas = su.vide ? (s.encore ? 'encore' : '') : c.rien === 'rien' ? 'rien' : c.rien ? '' : s.encore ? 'pas encore' : 'pas';
+    let txt;
+    if (temps === 'infinitif') { const f = pronoms(forme(s.verbe, 'infinitif')); txt = s.neg ? `ne ${pas} ${f}` : f; }
+    else {
+      const inf = s.modal ? pronoms(forme(s.verbe, 'infinitif')) : '';
+      const v = s.modal ? forme(oblige ? '(OBLIGÉ)' : s.modal, temps) : pronoms(forme(s.verbe, temps));
+      if (!s.neg) txt = v;
+      else {                                                            // ne … pas autour du verbe conjugué et de ses pronoms
+        const mots = v.split(' '); let k = 1; while (/^(s’en|s’y|se|le|la|lui|en|y)$/.test(mots[k - 1]) && k < mots.length) k++;
+        const tete = mots.slice(0, k).join(' '), fin = mots.slice(k).join(' ');
+        txt = [(voyelle(tete) ? 'n’' : 'ne ') + tete, pas, fin].filter(Boolean).join(' ');
+        if (s.verbe !== 'ÊTRE') txt = txt.replace(/ pas (un|une|du|des|de la) (\S+)/, (m0, a, w) => ` pas ${voyelle(w) ? 'd’' : 'de '}${w}`);
+      }
+      if (inf) txt = txt.replace(/ de$/, voyelle(inf) ? ' d’' : ' de ') + (/ de$/.test(txt) ? '' : ' ') + inf;
     }
-    if (o === M) return { apres: avecPrep(s.prep, gn()) };            // le nom : toujours nommé
-    if (LETTRE_SEULE.test(o)) {
-      const premier = !vus.has(o); vus.add(o);
-      if (premier) return { apres: avecPrep(s.prep, `⟦o:${o}|${/^[XZ]/.test(o) ? 'quelqu’un' : 'quelque chose'}⟧`) };
-      return { clitique: s.prep === 'DE' ? 'en' : s.prep ? 'lui' : 'le' };
-    }
-    if (dico[o] && dico[o].formes) return { apres: avecPrep(s.prep, forme(o, 'infinitif')) };   // un verbe
-    manque.push(`« ${o} »`); return { apres: '?' };
+    if (s.attribut) txt += ' ' + GRAMMAIRE.ATTRIBUTS[s.attribut][su.f ? 1 : 0];
+    return [txt, ...c.apres].join(' ');
   }
 
   const estActe = s => !!accompli && accompli.includes(s.verbe) && !s.modal;
   const rendre = (texte, avantActe) => {
     const s = segment(texte, M, dico, manque); if (!s) return null;
-    const su = sujet(s.sujet, false), ob = objet(s);
-    return su + ' ' + verbe(s, s.perf || estActe(s) ? 'passé composé' : avantActe ? 'imparfait' : 'présent', ob.clitique) + (ob.apres ? ' ' + ob.apres : '');
+    const su = sujet(s, false), c = complements(s);
+    const g = groupe(s, s.perf || estActe(s) ? 'passé composé' : avantActe ? 'imparfait' : 'présent', su, c);
+    return su.ce && voyelle(g) ? 'c’' + g : su.txt + ' ' + g;
   };
   const sB = accompli ? segment(t.B, M, dico, []) : null;
   const a = rendre(t.A, !!sB && estActe(sB)), b = rendre(t.B);
@@ -124,4 +186,10 @@ function phrase(aspect, nom, L, dico, aspectAdj, accompli) {
   const texte = `${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.`.replace(/^(⟦[^|]*\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());
   return { ok: true, texte, simple: texte.replace(/⟦[^|]*\|([^⟧]*)⟧/g, '$1') };
 }
-if (typeof module !== 'undefined') module.exports = { phrase };
+// Quand X est celui du verbe (« décision prudente ») : « celui qui décide »
+function quiEstX(calcul, dico) {
+  if (!calcul.duVerbe) return null;
+  const f = formesDe(calcul.duVerbe.verbe, dico);
+  return { lettre: calcul.duVerbe.cellule, texte: f ? `celui qui ${f['présent'].replace(/'/g, '’')}` : `l’être que désigne ${calcul.duVerbe.verbe}` };
+}
+if (typeof module !== 'undefined') module.exports = { phrase, quiEstX };

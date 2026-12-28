@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const { calculer } = require('../site/algorithme.js');
 const { construireDico } = require('../site/dico.js');
-const { phrase } = require('../site/phrase.js');
+const { phrase, quiEstX } = require('../site/phrase.js');
 
 const API = 'https://api.github.com/repos/goverselle/dictionnaryTBS/contents/data/dictionnaire.json';
 const LOCAL = path.join(process.env.HOME, 'Documents/dictionnaire/data/dictionnaire.json');
@@ -34,7 +34,11 @@ const apos = s => s.replace(/’/g, "'");
     ['(nom de rendre)', 'généreux', { par: 'DONNER', aspect: 'Z AVOIR BESOIN DE Y DC X RENDRE Y À Z' }],
     ['sacrifice', 'avare', { statut: "pas d'enclenchement" }],   // l'adjectif nie l'acte
     ['décision', 'compulsif', { aspect: "NEG X VOULOIR DÉCIDER PT NEG X POUVOIR S'EMPÊCHER DÉCIDER" }],
-    ['homme', 'généreux', { aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
+    ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
+    ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
+    ['porte', 'vacant', { attendu: "Personne n'occupe la porte, donc quelqu'un peut l'occuper." }],
+    ['homme', 'vigilant', { attendu: "Rien n'arrive encore, pourtant l'homme reste attentif." }],
+    ['homme', 'généreux', { attendu: "Quelqu'un a besoin de quelque chose, donc l'homme le lui donne.", aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
     ['homme', 'vacant', { lien: false }],
     ['vent', 'courageux', { statut: "pas d'enclenchement" }],
     ['cahier', 'courageux', { statut: 'à compléter' }],        // AVOIR : le dictionnaire ne dit pas si c'est une façon de FAIRE Y
@@ -49,10 +53,11 @@ const apos = s => s.replace(/’/g, "'");
       if (r.specification) console.log(`   spécification : ${r.specification.de} → ${r.specification.en} (${r.specification.segment === 'nom' ? 'verbe du nom' : r.specification.segment + ' du nom'})`);
       for (const [k, a] of [['général', r.general], ['précis', r.precis]]) {
         if (k === 'précis' && a === r.general) continue;
-        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect, r.accompli);
+        const p = phrase(a, nom, r.par, dico, dico[adj.toUpperCase()].aspect, r.accompli, quiEstX(r, dico));
         console.log(`   ${k} : ${a}\n      ${p.ok ? p.simple : 'phrase à compléter : ' + p.manque.join(' ; ')}`);
         finale = p.ok ? p.simple : null;
       }
+      if (!finale) { echecs++; console.log('   ÉCHEC : pas d\'enchaînement en français'); }
       if (r.aVerifier) console.log('   à vérifier : ' + r.aVerifier.join(', '));
     }
     if (info && info.aspect) {

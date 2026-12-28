@@ -171,19 +171,15 @@
     tous = [...liste, ...plus];
   }
   // « X = celui qui répond » (ou « le X de MOURIR » si le dictionnaire n'a pas les formes du verbe)
-  const quiEst = s => {
-    const C = s.calcul, f = (DICO[C.duVerbe.verbe] || {}).formes, L = C.duVerbe.cellule;
-    return `<p class="algo-msg">${formule(L, [], [], [L])} = ${f && f['présent'] ? `celui qui ${esc(f['présent'])}` : `l’être que désigne ${esc(C.duVerbe.verbe)}`} : c’est lui qui est ${esc(s.adjectif)}.</p>`;
-  };
-  const phraseDe = s => window.phrase(s.calcul.precis, s.nom, s.calcul.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, s.calcul.accompli);
+  const quiEst = s => { const q = window.quiEstX(s.calcul, DICO); return `<p class="algo-msg">${formule(q.lettre, [], [], [q.lettre])} = ${esc(q.texte)} : c’est lui qui est ${esc(s.adjectif)}.</p>`; };
+  const phraseDe = s => window.phrase(s.calcul.precis, s.nom, s.calcul.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, s.calcul.accompli, window.quiEstX(s.calcul, DICO));
   const deEtape = k => tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k);
 
-  // Les exemples : d'abord ceux qui ont une phrase, puis des adjectifs et des noms différents
+  // Les exemples : d'abord ceux de la liste de Lily, puis des adjectifs et des noms différents
   function exemples(ids) {
-    const avecPhrase = new Set(ids.filter(i => tous[i].calcul.statut === 'réussi' && tous[i].calcul.lien && phraseDe(tous[i]).ok));
     const vus = {}, rang = i => {
       const s = tous[i];
-      if (avecPhrase.has(i)) return 0;
+      if (i < liste.length && s.calcul.statut === 'réussi') return 0;
       return 100 + 10 * (vus['a ' + s.adjectif] || 0) + (vus['n ' + s.nom] || 0) + (/\(/.test(s.nom) ? 1000 : 0);
     };
     const reste = [...ids], choisis = [];
@@ -195,14 +191,14 @@
     return choisis;
   }
 
-  // Le résultat du calcul, visible dès la liste : la phrase, ou l'enchaînement s'il manque des formes
+  // Le résultat du calcul, visible dès la liste : l'enchaînement en français, et l'aspect auquel il est associé
   function resultatListe(s) {
     const C = s.calcul || {};
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
-    const p = phraseDe(s);
-    return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>${C.duVerbe ? quiEst(s) : ''}`;
+    const p = phraseDe(s), aspect = formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }]);
+    return `${p.ok ? `<div class="algo-liste-resultat">${cadres(p.texte)}</div>` : ''}<div class="algo-liste-aspect">${aspect}</div>${C.duVerbe ? quiEst(s) : ''}`;
   }
 
   function ligne(i) {
@@ -295,9 +291,9 @@
       if (lignes.length > 1) out.push(`<div class="algo-par">${esc(titre)}</div>`);
       out.push(`<div class="algo-sous">${formule(aspect, [], [{ mot: NOM, L: C.par }])}</div>`);
       if (C.duVerbe) out.push(quiEst(s));
-      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.accompli);
+      const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.accompli, window.quiEstX(C, DICO));
       out.push(p.ok ? grand(cadres(p.texte)) : `<p class="algo-pasdephrase">Phrase à compléter : il manque ${p.manque.map(motOuTexte).join(' ; ')}.</p>`);
-      const ouvertes = new Map([...((p.ok && p.texte) || '').matchAll(/⟦o:([^|]*)\|([^⟧]*)⟧/g)].reverse().map(m => [m[1], m[2]]));
+      const ouvertes = new Map([...((p.ok && p.texte) || '').matchAll(/⟦o:([^|]*)\|([^⟧]*)⟧/g)].reverse().filter(m => !(C.duVerbe && m[1] === C.duVerbe.cellule)).map(m => [m[1], m[2]]));
       out.push([...ouvertes].reverse().map(([L, w]) => `<p class="algo-msg">${formule(L, [], [], [L])} = ${esc(w[0].toLowerCase() + w.slice(1))} : pour que l’énoncé existe, ${esc(L)} est rempli par un pronom indéfini.</p>`).join(''));
     }
     if (C.aVerifier) out.push(`<p class="algo-msg">À vérifier dans le dictionnaire : ${C.aVerifier.map(motOuTexte).join(', ')} (est-ce une façon de… ?).</p>`);
