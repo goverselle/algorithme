@@ -3,7 +3,8 @@
 //   cellules   : dans l'ordre de priorité pour un adjectif ; une seule pour un nom
 //   estUn      : hyperonyme (pour un verbe : de quoi il est une façon)
 //   quasiBlocs : liste de quasi-blocs
-// Seuls mots connus du programme : les modaux, NEG, PERF, et APPARAÎTRE, qui définit ce que veut dire « faire exister Y ».
+// Seuls mots connus du programme : les modaux, NEG et PERF.
+// estUn d'un verbe : « FAIRE » (une façon de FAIRE) ou « FAIRE Y » (une façon de FAIRE Y : son objet est ce qu'on fait).
 const MODAUX = /^(DEVOIR|POUVOIR|VOULOIR) (?=\S)/;
 const LETTRE = "[XYZW]['’]*";
 
@@ -34,26 +35,37 @@ function ecrire(s, rempl = {}) {
 
 const entree = (dico, mot) => dico[mot.toUpperCase()] || null;
 
+// « FAIRE Y » → { verbe: 'FAIRE', objet: true } ; « FAIRE » → { verbe: 'FAIRE', objet: false }
+const genreDe = e => { const g = e.estUn.toUpperCase(), v = g.replace(new RegExp(` ${LETTRE}$`), ''); return { verbe: v, objet: v !== g }; };
+
 // Le verbe v est-il une façon de H ? true, false, ou null si le dictionnaire ne le dit pas
 function faconDe(v, H, dico, vus = new Set()) {
   if (v === H) return true;
   if (vus.has(v)) return false; vus.add(v);
   const e = entree(dico, v); if (!e) return null;
-  if (e.estUn) return faconDe(e.estUn.toUpperCase(), H, dico, vus) === true;
+  if (e.estUn) return faconDe(genreDe(e).verbe, H, dico, vus) === true;
   const a = lireAspect(e.aspect || ''); if (!a) return null;
   return !a.A.neg && a.A.sujet === 'X' && a.A.verbe === H;          // ex. X FAIRE Y DC X AVOIR Y
 }
-// Le verbe fait-il apparaître son objet ? Lu dans ses quasi-blocs : X ... Y (Y APPARAÎTRE)
-const faitApparaitre = (v, dico) => { const e = entree(dico, v); return !e ? null : (e.quasiBlocs || []).some(q => /\((?!NEG)[^)]* APPARAÎTRE\)/.test(q)); };
+// Le verbe v est-il une façon de « H Y » ? true, false, ou null si le dictionnaire ne le dit pas
+function faconDeObjet(v, H, dico, vus = new Set()) {
+  if (v === H) return true;
+  if (vus.has(v)) return false; vus.add(v);
+  const e = entree(dico, v); if (!e || !e.estUn) return null;
+  const g = genreDe(e);
+  return g.objet && faconDeObjet(g.verbe, H, dico, vus) === true;
+}
+// Le dictionnaire connaît-il des façons de « H Y » ?
+const aDesFacons = (H, dico) => Object.values(dico).some(e => { if (!e.estUn) return false; const g = genreDe(e); return g.objet && g.verbe === H; });
 
-// L'origine de Y dans le nom : le verbe H lui-même, ou une façon de H qui fait apparaître Y (de préférence sous PERF)
+// L'origine de Y dans le nom : le verbe H lui-même, ou une façon de « H Y » (de préférence sous PERF)
 function origine(N, cel, H, dico, inconnus) {
   const c = [N.A, N.B].filter(s => {
     if (s.objet !== cel || s.neg) return false;
     if (s.verbe === H) return true;
-    const f = faconDe(s.verbe, H, dico), p = faitApparaitre(s.verbe, dico);
-    if (f === null || p === null) inconnus.add(s.verbe);
-    return f && p;
+    const f = faconDeObjet(s.verbe, H, dico);
+    if (f === null) inconnus.add(s.verbe);
+    return f;
   });
   return c.find(s => s.perf) || c[0] || null;
 }
@@ -74,15 +86,15 @@ function calculer(motNom, motAdj, dico) {
     let ok, raison;
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
-      const f = S.find(s => s.objet === c && faitApparaitre(s.verbe, dico));      // l'adjectif demande-t-il un Y qu'on fait exister ?
+      const f = S.find(s => s.objet === c && aDesFacons(s.verbe, dico));      // ex. X FAIRE Y
       H = f ? f.verbe : null; o = f ? origine(N, cel, H, dico, inconnus) : null;
       ok = !f || !!o;
-      raison = !f ? `${c} accepte tout nom` : o ? `${H} ${motNom} : ${ecrire(o)}` : inconnus.size ? 'on ne sait pas' : `rien, dans ${motNom}, ne le fait apparaître`;
+      raison = !f ? `${c} accepte tout nom` : o ? `${H} ${motNom} : ${ecrire(o)}` : inconnus.size ? 'on ne sait pas' : `dans ${motNom}, ${cel} n'est pas l'objet de ${H} ni d'une façon de ${H} ${c}`;
     }
     essais.push({ cellule: c, ok, raison }); if (ok) break;
   }
   const e = essais[essais.length - 1];
-  if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} ? fait-il apparaître Y ?`) } : { statut: "pas d'enclenchement", essais };
+  if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = { [e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
   r.precis = r.general;
