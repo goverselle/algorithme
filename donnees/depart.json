@@ -274,6 +274,38 @@
     "aspect": "NEG X VOULOIR INTERDIRE PT NEG X POUVOIR S'EMPÊCHER INTERDIRE",
     "par": "FAIRE"
    }
+  ],
+  [
+   "réponse",
+   "intelligent",
+   {
+    "aspect": "Y ÊTRE DIFFICILE PT X COMPRENDRE Y",
+    "par": "X"
+   }
+  ],
+  [
+   "décision",
+   "prudent",
+   {
+    "aspect": "Y ÊTRE DANGEREUX DC X ÊTRE ATTENTIF À Y",
+    "par": "X"
+   }
+  ],
+  [
+   "choix",
+   "inconscient",
+   {
+    "aspect": "Y ÊTRE GRAVE PT NEG X S'INQUIÉTER DE Y",
+    "par": "X"
+   }
+  ],
+  [
+   "refus",
+   "volontaire",
+   {
+    "aspect": "NEG X DEVOIR FAIRE PT X FAIRE",
+    "par": "X"
+   }
   ]
  ]
 }

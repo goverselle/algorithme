@@ -150,9 +150,10 @@
     ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
     ['recale', 'Recalés', 'Le nom et l’adjectif ne vont pas ensemble : le nom n’est pas ce dont parle l’adjectif. Pour l’algorithme, le syntagme ne fait pas sens, comme « vent courageux ».'],
     ['sanslien', 'Lien non trouvé', 'Le nom peut prendre la place de Y, mais on ne retrouve dans le nom aucun verbe de l’adjectif. Le calcul ne prouve donc rien : le syntagme peut faire sens ou non.'],
-    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.']];
+    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.'],
+    ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
-  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
+  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
   // Ne sont pas repris ceux auxquels il manque une information (« à compléter »).
@@ -169,6 +170,11 @@
     }
     tous = [...liste, ...plus];
   }
+  // « X = celui qui répond » (ou « le X de MOURIR » si le dictionnaire n'a pas les formes du verbe)
+  const quiEst = s => {
+    const C = s.calcul, f = (DICO[C.duVerbe.verbe] || {}).formes, L = C.duVerbe.cellule;
+    return `<p class="algo-msg">${formule(L, [], [], [L])} = ${f && f['présent'] ? `celui qui ${esc(f['présent'])}` : `l’être que désigne ${esc(C.duVerbe.verbe)}`} : c’est lui qui est ${esc(s.adjectif)}.</p>`;
+  };
   const phraseDe = s => window.phrase(s.calcul.precis, s.nom, s.calcul.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, s.calcul.accompli);
   const deEtape = k => tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k);
 
@@ -196,7 +202,7 @@
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
     const p = phraseDe(s);
-    return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>`;
+    return `<div class="algo-liste-resultat">${p.ok ? cadres(p.texte) : formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }])}</div>${C.duVerbe ? quiEst(s) : ''}`;
   }
 
   function ligne(i) {
@@ -261,7 +267,7 @@
     // 2. Enclenchement
     out.push(section(2, 'Enclenchement', (C.essais || []).length ? '<button class="filter-btn" id="tout-deplier">Tout déplier</button>' : ''));
     for (const e of C.essais || [])
-      out.push(pli(`${e.acte ? `Enclenchement par verbe substantivé (${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
+      out.push(pli(`${e.duVerbe ? `Enclenchement par le X du verbe (${esc(e.duVerbe)})` : e.acte ? `Enclenchement par verbe substantivé (${esc(e.cellule)})` : `Enclenchement par ${formule(e.cellule, [e.cellule])}`} — ${e.ok && !e.lien ? '<span class="algo-acompleter">accepté, lien non trouvé</span>' : e.ok ? '<span class="algo-ok">réussi</span>' : '<span class="algo-ko">échoué</span>'}`, `<li>${esc(Maj(e.raison))}.</li>`));
     if (C.statut === 'à compléter') out.push(`<p><b>À compléter.</b> Il manque : ${(C.manque || []).map(motOuTexte).join(' ; ')}.</p>`);
     if (C.statut === "pas d'enclenchement") out.push('<p><b>Pas d’enclenchement.</b></p>');
     if (C.statut !== 'réussi') return out.join('');
@@ -288,6 +294,7 @@
     for (const [titre, aspect] of lignes) {
       if (lignes.length > 1) out.push(`<div class="algo-par">${esc(titre)}</div>`);
       out.push(`<div class="algo-sous">${formule(aspect, [], [{ mot: NOM, L: C.par }])}</div>`);
+      if (C.duVerbe) out.push(quiEst(s));
       const p = window.phrase(aspect, nm, C.par, DICO, eA.aspect, C.accompli);
       out.push(p.ok ? grand(cadres(p.texte)) : `<p class="algo-pasdephrase">Phrase à compléter : il manque ${p.manque.map(motOuTexte).join(' ; ')}.</p>`);
       const ouvertes = new Map([...((p.ok && p.texte) || '').matchAll(/⟦o:([^|]*)\|([^⟧]*)⟧/g)].reverse().map(m => [m[1], m[2]]));

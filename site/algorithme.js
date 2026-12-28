@@ -141,15 +141,24 @@ function calculer(motNom, motAdj, dico) {
     essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
   }
   if (acte && !essais.some(x => x.ok) && ea.cellules.every(c => /^[XZ]/.test(c))) parVerbe();          // l'adjectif n'ouvre pas Y (GÉNÉREUX)
+  // EN DERNIER, À DISCUTER avec Lily. L'enclenchement par LE X DU VERBE : l'adjectif ne parle que d'un être (INTELLIGENT : X) et ne dit pas ce qu'il fait (ni FAIRE ni DONNER).
+  // Le nom n'est pas un être, mais son verbe en désigne un : le X de RÉPONDRE est celui qui répond ; il prend la place du X de l'adjectif.
+  const cx = ea.cellules.find(c => /^[XZ]/.test(c));
+  if (acte && cx && !essais.some(x => x.ok || x.acte)) {
+    const cv = ((entree(dico, acte) || {}).cellules || [])[0];
+    const ok = /^[XZ]/.test(cv || '');
+    if (ok) essais.push({ cellule: cx, duVerbe: acte, ok, lien: ok, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, et ${acte} désigne un être, son ${cv} : c'est lui, le ${cx} de ${motAdj}` });
+  }
   const e = essais[essais.length - 1];
   if (!e.ok && illisible && essais.some(x => x.acte)) return { statut: 'à compléter', essais, manque: [`qui est X, qui est Z dans l'aspect de ${motNom}`] };
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
-  const parX = /^[XZ]/.test(e.cellule), g = { [e.lettre || e.cellule]: M };
+  const parX = /^[XZ]/.test(e.cellule), g = e.duVerbe ? {} : { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
   r.precis = r.general;
 
   // 2. SPÉCIFICATION
-  if (parX) {
+  if (e.duVerbe) r.duVerbe = { verbe: acte, cellule: e.cellule };          // l'aspect de l'adjectif reste entier : son X est celui du verbe
+  else if (parX) {
     for (const h of new Set(S.filter(s => s.objet).map(s => s.verbe))) {
       const v = [N.B, N.A].find(s => { if (s.sujet !== cel || s.neg || s.verbe === h) return false; const f = faconDe(s.verbe, h, dico); if (f === null) inconnus.add(s.verbe); return f; });
       if (!v) continue;
