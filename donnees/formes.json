@@ -113,7 +113,8 @@
   "vent": "m",
   "homme": "m",
   "geste": "m",
-  "pierre": "f"
+  "pierre": "f",
+  "soldat": "m"
  },
  "feminins": {
   "blanc": "blanche",
