@@ -95,7 +95,7 @@ function lireQuasiBloc(q) {
 // Le nom hérite de « X AVOIR Y (X POUVOIR FAIRE W) » et le précise (FAIRE → LIRE). Trois façons pour l'adjectif de le retrouver :
 //   avoir : il dit X AVOIR c (NÉCESSAIRE), sans parler d'un FAIRE que le nom devrait préciser (FACILE : X FAIRE DC X AVOIR Y) ;
 //   usage : il dit X V c, et V est une façon de l'avoir pour en faire quelque chose (SE SERVIR, façon de UTILISER : X AVOIR Y DC X FAIRE W) ;
-//   suite : il dit X V c, et le verbe du nom y mène par un quasi-bloc (MANGER Y mène à GOÛTER Y).
+//   suite : il dit X V c, et le verbe du nom y mène par un quasi-bloc, pour le même X (X MANGER Y mène à X GOÛTER Y, mais pas Z DIRE Y à X FAIRE Y).
 function parHeritage(en, D, c, dico) {
   for (const h of (en && en.heritePrecise) || []) {
     const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
@@ -112,7 +112,7 @@ function parHeritage(en, D, c, dico) {
         v = e && e.estUn ? genreDe(e).verbe : null;
       }
       const ev = propre && entree(dico, propre.verbe);
-      if (((ev && ev.quasiBlocs) || []).some(q => { const b = lireQuasiBloc(q); return b && b.A.verbe === propre.verbe && !b.A.neg && !b.B.neg && b.A.objet && b.B.objet === b.A.objet && b.B.verbe === f.verbe && b.B.prep === f.prep; })) return { f, comment: 'suite', propre, de: h.de };
+      if (((ev && ev.quasiBlocs) || []).some(q => { const b = lireQuasiBloc(q); return b && b.A.verbe === propre.verbe && b.A.sujet === b.B.sujet && !b.A.neg && !b.B.neg && b.A.objet && b.B.objet === b.A.objet && b.B.verbe === f.verbe && b.B.prep === f.prep; })) return { f, comment: 'suite', propre, de: h.de };
     }
   }
   return null;
@@ -162,9 +162,21 @@ function calculer(motNom, motAdj, dico) {
     if (acte && !/^[XZ]/.test(c) && parVerbe(c)) break;       // avant Y : le nom déverbal
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
-      // Le lien : un verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
       let exige = null; lien = false;
-      for (const f of S.filter(s => s.objet === c || s.sujet === c)) {
+      // 3A. Le quasi-bloc hérité Y ÊTRE (X VOIR Y) : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
+      const V = cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
+      if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
+      // 3B. Le quasi-bloc hérité et précisé X AVOIR Y (X POUVOIR FAIRE W) : ce qu'on a, on peut en faire quelque chose
+      const p = !lien && cel ? parHeritage(en, D, c, dico) : null;
+      if (p) {
+        lien = true; H = p.f.verbe; herite = { de: p.de, verbe: H, comment: p.comment };
+        raison = p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+          : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
+          : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`;
+        if (p.comment === 'usage' && p.propre) usage = p;
+      }
+      // 3C. Tout le reste : un autre verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
+      if (!lien) for (const f of S.filter(s => s.objet === c || s.sujet === c)) {
         const h = f.verbe, objet = f.objet === c, gen = objet && !f.prep && aDesFacons(h, dico);   // gen : ex. X FAIRE Y (mais pas X FAIRE À Y)
         if (gen) exige = exige || h;
         if (objet && cel) {                                           // h, ou une façon de h, a-t-il l'objet que nomme le nom ?
@@ -182,18 +194,6 @@ function calculer(motNom, motAdj, dico) {
       // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
       const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
-      // Le quasi-bloc hérité : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
-      const V = !lien && !exige && cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
-      if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
-      // Le quasi-bloc hérité et précisé : ce qu'on a, on peut en faire quelque chose
-      const p = !lien && !exige && cel ? parHeritage(en, D, c, dico) : null;
-      if (p) {
-        lien = true; H = p.f.verbe; herite = { de: p.de, verbe: H, comment: p.comment };
-        raison = p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
-          : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
-          : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`;
-        if (p.comment === 'usage' && p.propre) usage = p;
-      }
       ok = lien || !exige;
       if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');

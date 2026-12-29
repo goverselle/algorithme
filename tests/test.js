@@ -50,7 +50,7 @@ const apos = s => s.replace(/’/g, "'");
     ['livre', 'beau', { attendu: "Quelqu'un voit le livre, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'étrange', { attendu: "Quelqu'un voit le livre, pourtant il ne le comprend pas.", par: 'Y', lien: true }],
     ['livre', 'ancien', { attendu: "Le livre est vieux, pourtant il est beau.", par: 'Y', lien: true }],   // niveau 2 : X VOIR Y est dans BEAU
-    ['livre', 'curieux', { herite: undefined }],                 // étape 3A : SAVOIR accepte n'importe quel Y
+    ['livre', 'curieux', { herite: undefined }],                 // étape 3C : SAVOIR accepte n'importe quel Y
     ['livre', 'psychosomatique', { lien: false }],               // Y SE VOIR n'est pas X VOIR Y
     ['livre', 'stagnant', { lien: false }],
     ['douleur', 'beau', { lien: false }],                        // DOULEUR n'hérite pas du quasi-bloc
@@ -60,6 +60,7 @@ const apos = s => s.replace(/’/g, "'");
     ['gâteau', 'délicieux', { attendu: "Quelqu'un goûte le gâteau, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'délicieux', { lien: false }],                     // on ne le mange pas
     ['livre', 'difficile', { lien: false }],                     // FAIRE n'est pas précisé : ce n'est pas « il n'a pas le livre »
+    ['mot', 'courageux', { aspect: 'X AVOIR PEUR (X DIRE MOT) PT X DIRE MOT', herite: undefined }],   // étape 3C : DIRE est une façon de FAIRE Y
     ['mer', 'utile', { lien: false }],                           // MER n'hérite pas de X AVOIR Y (X POUVOIR FAIRE W)
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
@@ -92,7 +93,7 @@ const apos = s => s.replace(/’/g, "'");
       if (!ok) echecs++;
       console.log(`   enchaînement attendu : ${info.aspect}  → ${ok ? 'OK' : 'ÉCHEC'}`);
     }
-    for (const k of ['statut', 'lien', 'par']) if (info && k in info) {
+    for (const k of ['statut', 'lien', 'par', 'herite']) if (info && k in info) {
       const ok = r[k] === info[k];
       if (!ok) echecs++;
       console.log(`   ${k} attendu : ${info[k]}  → ${ok ? 'OK' : 'ÉCHEC'}`);
