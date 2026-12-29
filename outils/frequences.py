@@ -13,7 +13,7 @@ LOT, DUREE = 250, 50                      # formes par demande ; secondes au plu
 FEM = {'ancien': 'ancienne', 'bas': 'basse', 'beau': 'belle', 'cher': 'chère', 'cool': 'cool', 'gratuit': 'gratuite', 'jaloux': 'jalouse',
        'nouveau': 'nouvelle', 'débiteur': 'débitrice', 'vieillot': 'vieillotte', 'précis': 'précise'}
 # adjectifs qui se mettent aussi avant le nom
-AVANT = {'ancien', 'bas', 'beau', 'cher', 'courageux', 'dangereux', 'difficile', 'douloureux', 'délicieux', 'grave', 'généreux', 'habituel', 'haut', 'important',
+AVANT = {'ancien', 'bas', 'beau', 'cher', 'courageux', 'curieux', 'dangereux', 'difficile', 'douloureux', 'délicieux', 'grave', 'généreux', 'habituel', 'haut', 'important',
          'interminable', 'inutile', 'lent', 'libre', 'monotone', 'nouveau', 'parfait', 'pauvre', 'possible', 'probable', 'riche', 'étrange', 'prudent', 'précieux'}
 INVARIABLES = {'bon marché', 'en bonne santé', 'cool'}
 def feminin(a):

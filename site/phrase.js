@@ -2,7 +2,7 @@
 // Aucun mot du lexique ici : les formes des verbes et le genre des noms sont lus dans le dictionnaire,
 // ou dans formes.js pour les verbes qui n'y ont pas d'entrée. Seule la grammaire est écrite ici.
 // Une lettre ouverte est marquée ⟦o:X|…⟧, le nom ⟦p:Y|…⟧ : l'interface les encadre.
-const GRAMMAIRE = typeof require !== 'undefined' ? require('./formes.js') : { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PRONOM_SANS_OBJET, PREPOSITION, A_LUI };
+const GRAMMAIRE = typeof require !== 'undefined' ? require('./formes.js') : { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PRONOM_SANS_OBJET, OBJET_NOMME, PREPOSITION, A_LUI };
 const voyelle = s => /^[aeiouyhéèêëàâîïôûœ]/i.test(s.replace(/⟦[^|]*\|/g, ''));
 const LETTRE_SEULE = /^[XYZW]['’]*$/;
 const PREPS = 'DE|À|AVEC|SUR|DANS|POUR|COMME|VERS|QUE';
@@ -115,7 +115,7 @@ function phrase(aspect, nom, L, dico, aspectAdj, accompli, qui) {
   function complements(s) {
     const cl = [], apres = []; let rien = false;
     const place = (tok, prep, second) => {
-      if (tok === M && !vus.has(M)) { vus.add(M); apres.push(avecPrep(prep, gn())); return; }
+      if (tok === M && !vus.has(M)) { vus.add(M); const sur = !prep && GRAMMAIRE.OBJET_NOMME[s.verbe]; apres.push(sur ? `${sur} ${gn()}` : avecPrep(prep, gn())); return; }
       if (tok !== M && !LETTRE_SEULE.test(tok)) {
         if (formesDe(tok, dico) && GRAMMAIRE.PRONOM_SANS_OBJET[tok]) { apres.push(`${prep ? prep.toLowerCase() + ' ' : ''}${GRAMMAIRE.PRONOM_SANS_OBJET[tok]} ${forme(tok, 'infinitif')}`); return; }
         if (formesDe(tok, dico)) { apres.push(avecPrep(prep, forme(tok, 'infinitif'))); return; }
@@ -124,7 +124,7 @@ function phrase(aspect, nom, L, dico, aspectAdj, accompli, qui) {
       if (!second && !prep && nul(tok, s.neg)) { vus.add(tok); if (etre(tok)) apres.push('⟦o:' + tok + '|personne⟧'); rien = etre(tok) ? 'personne' : 'rien'; return; }
       if (!vus.has(tok)) { apres.push(avecPrep(prep, indefini(tok))); return; }
       const f = tok === M && genre === 'f', lui = f ? 'elle' : 'lui';     // déjà nommé : un pronom
-      if (!prep) cl.push(f ? 'la' : 'le');
+      if (!prep) cl.push(f && !GRAMMAIRE.OBJET_NOMME[s.verbe] ? 'la' : 'le');
       else if (prep === 'DE') { if (personne(tok)) apres.push(avecPrep('DE', lui)); else cl.push('en'); }
       else if (prep === 'À') { if (!personne(tok)) cl.push('y'); else if (GRAMMAIRE.A_LUI.includes(s.verbe) || s.attribut) apres.push('à ' + lui); else cl.push('lui'); }
       else if (prep === 'COMME') apres.push('comme ' + (tok === M ? gn() : 'tel'));

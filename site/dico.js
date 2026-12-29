@@ -24,6 +24,7 @@ function construireDico(entrees) {
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
       quasiBlocs: (sig.externe || []).map(q => q.quasibloc).filter(Boolean),
       gabarit: e.template_syntaxique || null,   // X PARTAGER Y AVEC Z
+      objetLibre: !!e.objet_libre,      // SAVOIR : son objet peut être n'importe quoi
       formes: e.formes || null,
       genre: e.genre || null,
     };

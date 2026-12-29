@@ -51,6 +51,7 @@ const ATTRIBUTS = {
 // Sans objet dans l'aspect, le français en veut un : X AIMER → « il aime ça » ; NEG Y COÛTER → « il ne coûte rien »
 const SANS_OBJET = { AIMER: 'ça' }, SANS_OBJET_NEG = { 'COÛTER': 'rien' };
 const PRONOM_SANS_OBJET = { DIRE: 'le' };                  // X DIRE → « il le dit », AVOIR PEUR DE DIRE → « avoir peur de le dire »
+const OBJET_NOMME = { SAVOIR: 'quelque chose sur' };         // X SAVOIR LIVRE → « il sait quelque chose sur le livre », puis « il le sait »
 const PREPOSITION = { "S'EMPÊCHER": 'DE' };                 // S'EMPÊCHER Y → « s'en empêcher »
 const A_LUI = ['PENSER', 'SE FIER', 'FAIRE ATTENTION'];     // à une personne : « il pense à lui », et non « il lui pense »
-if (typeof module !== 'undefined') module.exports = { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PRONOM_SANS_OBJET, PREPOSITION, A_LUI };
+if (typeof module !== 'undefined') module.exports = { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PRONOM_SANS_OBJET, OBJET_NOMME, PREPOSITION, A_LUI };

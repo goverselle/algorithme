@@ -133,6 +133,9 @@ function calculer(motNom, motAdj, dico) {
           if (v) { lien = true; H = h; dit = { f, v }; raison = `${motNom} : ${ecrire(v)}, et ${v.verbe} est une façon de ${h}`; break; }
         }
       }
+      // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
+      const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
+      if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
       ok = lien || !exige;
       if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
