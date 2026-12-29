@@ -148,7 +148,7 @@
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.', '2'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.', '3'],
-    ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.', '4'],
+    ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
@@ -172,7 +172,16 @@
   // « X = celui qui répond » (ou « le X de MOURIR » si le dictionnaire n'a pas les formes du verbe)
   const quiEst = s => { const q = window.quiEstX(s.calcul, DICO); return `<p class="algo-msg">${formule(q.lettre, [], [], [q.lettre])} = ${esc(q.texte)} : c’est lui qui est ${esc(s.adjectif)}.</p>`; };
   const phraseDe = s => window.phrase(s.calcul.precis, s.nom, s.calcul.par, DICO, DICO[s.adjectif.toUpperCase()].aspect, s.calcul.accompli, window.quiEstX(s.calcul, DICO));
-  const deEtape = k => tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k);
+  // Fréquence dans les livres français (donnees/frequences.json, outils/frequences.py) ; sert seulement à ranger les échecs
+  const frequence = s => ((D && D.frequences) || {})[cle(s).toLowerCase()];
+  // Presque jamais rencontrés (Ngram ignore ce qui paraît moins de 40 fois) : départagés par la fréquence des deux mots
+  const motSeul = m => ((D && D.frequences) || {})['=' + m.toLowerCase().replace(/\s*\(.*/, '')] || 0;
+  function parFrequence(ids) {
+    const v = new Map(ids.map(i => { const s = tous[i], f = frequence(s); return [i, [f === undefined ? -1 : f, motSeul(s.nom) * motSeul(s.adjectif)]]; }));
+    return ids.sort((a, b) => v.get(b)[0] - v.get(a)[0] || v.get(b)[1] - v.get(a)[1]);
+  }
+  const FREQUENCES = [['Courants', f => f >= 10], ['Rares', f => f > 0 && f < 10], ['Presque jamais rencontrés', f => f === 0], ['Pas encore mesurés', f => f === undefined]];
+  const deEtape = k => { const ids = tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k); return k === 'echoue' ? parFrequence(ids) : ids; };
 
   // Les exemples : d'abord ceux de la liste de Lily, puis des adjectifs et des noms différents
   function exemples(ids) {
@@ -187,13 +196,6 @@
       choisis.push(i); reste.splice(reste.indexOf(i), 1);
       for (const k of ['a ' + tous[i].adjectif, 'n ' + tous[i].nom]) vus[k] = (vus[k] || 0) + 1;
     }
-    return choisis;
-  }
-
-  // Les échecs : un exemple de chaque raison à tour de rôle
-  function exemplesEchec(ids) {
-    const par = ['verbe', 'place', 'lien', 'completer'].map(k => exemples(ids.filter(i => raisonEchec(tous[i].calcul || {}) === k))), choisis = [];
-    for (let n = 0; n < EXEMPLES; n++) for (const g of par) if (g[n] !== undefined && choisis.length < EXEMPLES) choisis.push(g[n]);
     return choisis;
   }
 
@@ -230,12 +232,14 @@
     if (seule >= 0) {                       // la liste complète, par adjectif
       const [k, t, note, n] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
       html = `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
-        + adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('') + '</div>';
+        + (k === 'echoue'
+          ? FREQUENCES.map(([nomF, dans]) => { const g = ids.filter(i => dans(frequence(tous[i]))); return g.length ? `<h3 class="algo-chemin">${nomF} (${g.length})</h3><ul>${g.map(ligne).join('')}</ul>` : ''; }).join('')
+          : adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('')) + '</div>';
       if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     } else {
       html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
-        const ex = q ? ids : k === 'echoue' ? exemplesEchec(ids) : exemples(ids);
+        const ex = q ? ids : k === 'echoue' ? ids.slice(0, EXEMPLES) : exemples(ids);
         return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
           + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</details>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';

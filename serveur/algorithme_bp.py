@@ -131,6 +131,7 @@ def donnees():
     directement sur GitHub (voir /api/dico pour la copie de secours)."""
     r = jsonify({
         "depart": _lire(os.path.join(DONNEES, "depart.json"), {}),
+        "frequences": _lire(os.path.join(DONNEES, "frequences.json"), {}),
         "store": _store(),
         "connectee": _connectee(),
     })
