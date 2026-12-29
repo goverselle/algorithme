@@ -232,7 +232,7 @@
       .filter(a => DICO[a] && DICO[a].aspect && (DICO[a].cellules || []).length && a.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'fr'));
     const groupes = TYPES_X.map(([nomT, dans]) => [nomT, adjs.filter(a => dans(DICO[a].cellules))]).filter(g => g[1].length);
     return `<div class="algo-groupe"><div class="section-title">Adjectifs de type X</div><p class="algo-explication">Ces adjectifs ont un X en pointillé : ils attendent d’abord un être, que le nom vient remplir.</p>`
-      + groupes.map(([nomT, g]) => `<h3 class="algo-chemin">${nomT} (${g.length})</h3><ul>${g.map(a => `<li>${lienMot(a, a.toLowerCase())}<div class="algo-liste-aspect">${formule(DICO[a].aspect, DICO[a].cellules)}</div></li>`).join('')}</ul>`).join('')
+      + groupes.map(([nomT, g]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary><ul>${g.map(a => `<li>${lienMot(a, a.toLowerCase())}<div class="algo-liste-aspect">${formule(DICO[a].aspect, DICO[a].cellules)}</div></li>`).join('')}</ul></details>`).join('')
       + (groupes.length ? '' : '<p class="algo-msg">Aucun adjectif ne correspond à la recherche.</p>') + '</div>';
   }
   function afficherListe() {

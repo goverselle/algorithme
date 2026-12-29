@@ -167,3 +167,8 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-etape-pli > summary .section-title::after { content: '▸'; margin-left: auto; padding-right: 0.8rem; font-size: 1.5em; line-height: 1; }
 .algo-etape-pli[open] > summary .section-title::after { content: '▾'; }
 .algo-etape-pli:not([open]) .section-title { margin-bottom: 0; }
+.algo-pli { margin: 0.6rem 0; }
+.algo-pli > summary { cursor: pointer; list-style: none; font-weight: 700; }
+.algo-pli > summary::-webkit-details-marker { display: none; }
+.algo-pli > summary::before { content: '▸ '; }
+.algo-pli[open] > summary::before { content: '▾ '; }
