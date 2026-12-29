@@ -144,16 +144,17 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.\nIl peut aussi l’enrichir : son propre aspect précise les mots très généraux de l’adjectif, comme *faire*.'],
-    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.'],
-    ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.'],
-    ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
-    ['recale', 'Recalés', 'Le nom et l’adjectif ne vont pas ensemble : le nom n’est pas ce dont parle l’adjectif. Pour l’algorithme, le syntagme ne fait pas sens, comme « vent courageux ».'],
-    ['sanslien', 'Lien non trouvé', 'Le nom peut prendre la place de Y, mais on ne retrouve dans le nom aucun verbe de l’adjectif. Le calcul ne prouve donc rien : le syntagme peut faire sens ou non.'],
-    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.'],
-    ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.']];
+    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.', '1A'],
+    ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
+    ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.', '2'],
+    ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.', '3'],
+    ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.', '4'],
+    ['recale', 'Recalés', 'Le nom et l’adjectif ne vont pas ensemble : le nom n’est pas ce dont parle l’adjectif. Pour l’algorithme, le syntagme ne fait pas sens, comme « vent courageux ».', '5'],
+    ['sanslien', 'Lien non trouvé', 'Le nom peut prendre la place de Y, mais on ne retrouve dans le nom aucun verbe de l’adjectif. Le calcul ne prouve donc rien : le syntagme peut faire sens ou non.', '6'],
+    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.', '7'],
+    ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '8']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
-  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? 'X' : 'Y');
+  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
   // Ne sont pas repris ceux auxquels il manque une information (« à compléter »).
@@ -197,7 +198,7 @@
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
-    const p = phraseDe(s), parX = etapeDe(C) === 'X', M = s.nom.toUpperCase();
+    const p = phraseDe(s), parX = /^X/.test(etapeDe(C)), M = s.nom.toUpperCase();
     // Étape 1 : l'aspect garde sa lettre, et on dit à côté quel nom la remplace : « X AVOIR PEUR DE Y PT X FAIRE Y   X = homme »
     const aspect = parX ? formule(C.precis.split(M).join(C.par), [], [], [C.par]) : formule(C.precis, [], [{ mot: M, L: C.par }]);
     const remplace = parX ? `<span class="algo-remplace">${esc(C.par)} = ${esc(s.nom)}</span>` : '';
@@ -218,15 +219,15 @@
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
     $('retour-liste').hidden = seule < 0; $('bloc-ajout').hidden = seule >= 0;
-    const titre = (n, t) => `<div class="section-title">${n + 1}. ${esc(t)}</div>`;
+    const titre = (n, t) => `<div class="section-title">${n}. ${esc(t)}</div>`;
     let html = '';
     if (seule >= 0) {                       // la liste complète, par adjectif
-      const [k, t, note] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
-      html = `<div class="algo-groupe">${titre(seule, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
+      const [k, t, note, n] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
+      html = `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
         + adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('') + '</div>';
       if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     } else {
-      html = ETAPES.map(([k, t, note], n) => {
+      html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
         const ex = q ? ids : exemples(ids);
         return `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
