@@ -86,7 +86,7 @@ function calculer(motNom, motAdj, dico) {
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
   let o = null, dit = null, H = null, generique = false, lien = true;
 
-  // L'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe (acte).
+  // L'enclenchement par NOM DÉVERBAL : le nom est un BLOC, tiré d'un verbe (acte).
   // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
   //   a. dans le verbe, s'il hérite de H : une façon de « H » (REFUSER : FAIRE) prend la place de H Y ; une façon de « H Y » (RENDRE : DONNER Y) garde son objet ;
   //   b. sinon dans l'aspect du nom : H, ou une façon de « H Y », fait par celui que désigne le verbe (SACRIFICE : Z DONNER Y À X, SACRIFIER désigne Z).
@@ -94,7 +94,7 @@ function calculer(motNom, motAdj, dico) {
   // c : la cellule de l'adjectif ; sans c (l'adjectif n'ouvre pas Y), l'acte ne doit pas être nié par l'adjectif (NEG X FAIRE Y)
   function parVerbe(c) {
     const ss = S.filter(s => /^[XZ]/.test(s.sujet) && (c ? s.objet === c : /^[YW]/.test(s.objet || '')) && !s.prep), ev = entree(dico, acte);
-    const debut = `${motNom} est un BLOC, le verbe ${acte} substantivé`;
+    const debut = `${motNom} est un BLOC, dérivé du verbe ${acte}`;
     const mettre = (s, ok, raison, garde) => { H = s.verbe; lien = ok; essais.push({ cellule: H, acte: true, lettre: s.objet, garde, ok, lien, raison: `${debut}, ${raison}` }); return ok; };
     const herite = s => faconDe(acte, s.verbe, dico), g = ev && ev.estUn && genreDe(ev).verbe,
       specifique = s => !!g && g !== s.verbe && faconDe(s.verbe, g, dico) === true,      // DONNER est une façon de FAIRE ; AVOIR ne l'est pas
@@ -113,7 +113,7 @@ function calculer(motNom, motAdj, dico) {
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
-    if (acte && !/^[XZ]/.test(c) && parVerbe(c)) break;       // avant Y : le verbe substantivé
+    if (acte && !/^[XZ]/.test(c) && parVerbe(c)) break;       // avant Y : le nom déverbal
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
       // Le lien : un verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
@@ -150,7 +150,7 @@ function calculer(motNom, motAdj, dico) {
   if (acte && cx && !essais.some(x => x.ok || x.acte)) {
     const cv = ((entree(dico, acte) || {}).cellules || [])[0];
     const ok = /^[XZ]/.test(cv || '');
-    if (ok) essais.push({ cellule: cx, duVerbe: acte, ok, lien: ok, raison: `${motNom} est un BLOC, le verbe ${acte} substantivé, et ${acte} désigne un être, son ${cv} : c'est lui, le ${cx} de ${motAdj}` });
+    if (ok) essais.push({ cellule: cx, duVerbe: acte, ok, lien: ok, raison: `${motNom} est un BLOC, dérivé du verbe ${acte}, et ${acte} désigne un être, son ${cv} : c'est lui, le ${cx} de ${motAdj}` });
   }
   const e = essais[essais.length - 1];
   if (!e.ok && illisible && essais.some(x => x.acte)) return { statut: 'à compléter', essais, manque: [`qui est X, qui est Z dans l'aspect de ${motNom}`] };
@@ -171,7 +171,7 @@ function calculer(motNom, motAdj, dico) {
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`; break;
     }
   } else if (e.acte) {
-    // Par verbe substantivé : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
+    // Par nom déverbal : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
     r.acte = acte;
     r.accompli = [acte];                                              // les verbes de l'acte accompli : passé composé dans la phrase
     r.specification = { de: H, en: acte, segment: 'nom' };
