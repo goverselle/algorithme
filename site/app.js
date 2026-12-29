@@ -147,7 +147,7 @@
     ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le [nom est de type X](#etape=nomsX), le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le nom est tiré d’un verbe (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
-    ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3'],
+    ['Y', 'Enclenchement par Y', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3'],
     ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est tiré d’un verbe, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
@@ -225,17 +225,21 @@
   const ouvertes = new Set();               // les étapes dépliées par le lecteur ; au départ, toutes sont repliées
   // Dans une note : *mot* en italique, [texte](#adresse) en lien
   const noteHtml = n => esc(n).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((#[\w=]+)\)/g, '<a href="$2">$1</a>');
-  // Les adjectifs dont la première cellule, la prioritaire, est un X en pointillé (lus dans le dictionnaire)
+  // Les adjectifs qui ont un X, ou un Y, en pointillé (lus dans le dictionnaire), rangés selon l'ordre de leurs places
+  const TYPES_Y = [['Y seulement', c => c.join() === 'Y'], ['X en priorité, puis Y', c => /^[XZ]/.test(c[0]) && c.includes('Y')]];
   const TYPES_X = [['X seulement', c => c.join() === 'X'], ['X en priorité, puis une autre place', c => c[0] === 'X' && c.length > 1], ['Z, un être aussi', c => c[0] === 'Z']];
-  function pageAdjectifsX(q) {
+  function pageAdjectifs(q, L, types, note) {
     const adjs = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'adjectif')).map(e => e.headword)
       .filter(a => DICO[a] && DICO[a].aspect && (DICO[a].cellules || []).length && a.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'fr'));
-    const groupes = TYPES_X.map(([nomT, dans]) => [nomT, adjs.filter(a => dans(DICO[a].cellules))]).filter(g => g[1].length);
-    return `<div class="algo-groupe"><div class="section-title">Adjectifs de type X</div><p class="algo-explication">Ces adjectifs ont un X en pointillé : ils attendent d’abord un être, que le nom vient remplir.</p>`
+    const groupes = types.map(([nomT, dans]) => [nomT, adjs.filter(a => dans(DICO[a].cellules))]).filter(g => g[1].length);
+    return `<div class="algo-groupe"><div class="section-title">Adjectifs de type ${L}</div><p class="algo-explication">${note}</p>`
       + groupes.map(([nomT, g]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary><ul>${g.map(a => `<li>${lienMot(a, a.toLowerCase())}<div class="algo-liste-aspect">${formule(DICO[a].aspect, DICO[a].cellules)}</div></li>`).join('')}</ul></details>`).join('')
       + (groupes.length ? '' : '<p class="algo-msg">Aucun adjectif ne correspond à la recherche.</p>') + '</div>';
   }
-  const PAGES = { adjectifsX: q => pageAdjectifsX(q), nomsX: q => pageNomsX(q) };
+  const PAGES = {
+    adjectifsX: q => pageAdjectifs(q, 'X', TYPES_X, 'Ces adjectifs ont un X en pointillé : ils attendent d’abord un être, que le nom vient remplir.'),
+    adjectifsY: q => pageAdjectifs(q, 'Y', TYPES_Y, 'Ces adjectifs ont un Y en pointillé : ils attendent une chose, que le nom vient remplir. Si X est prioritaire, le nom ne remplit Y que s’il n’est pas un être.'),
+    nomsX: q => pageNomsX(q) };
   // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
   function pageNomsX(q) {
     const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
