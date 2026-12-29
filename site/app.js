@@ -144,7 +144,7 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.\nIl peut aussi l’enrichir : son propre aspect précise les mots très généraux de l’adjectif, comme FAIRE.'],
+    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.\nIl peut aussi l’enrichir : son propre aspect précise les mots très généraux de l’adjectif, comme *faire*.'],
     ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.'],
     ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
@@ -222,14 +222,14 @@
     let html = '';
     if (seule >= 0) {                       // la liste complète, par adjectif
       const [k, t, note] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
-      html = `<div class="algo-groupe">${titre(seule, t)}<p class="algo-explication">${esc(note)}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
+      html = `<div class="algo-groupe">${titre(seule, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
         + adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('') + '</div>';
       if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     } else {
       html = ETAPES.map(([k, t, note], n) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
         const ex = q ? ids : exemples(ids);
-        return `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note)}</p><ul>${ex.map(ligne).join('')}</ul>`
+        return `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
           + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</div>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     }
