@@ -100,7 +100,7 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, dit = null, H = null, generique = false, lien = true;
+  let o = null, dit = null, herite = null, H = null, generique = false, lien = true;
 
   // L'enclenchement par NOM DÉVERBAL : le nom est un BLOC, tiré d'un verbe (acte).
   // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
@@ -154,7 +154,7 @@ function calculer(motNom, motAdj, dico) {
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
       // Le quasi-bloc hérité : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
       const V = !lien && !exige && cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
-      if (vu) { lien = true; H = V; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
+      if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
       ok = lien || !exige;
       if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
@@ -179,6 +179,7 @@ function calculer(motNom, motAdj, dico) {
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = e.duVerbe ? {} : { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
+  if (herite) r.herite = herite;                                      // par le quasi-bloc dont le nom hérite : une étape à part
   r.precis = r.general;
 
   // 2. SPÉCIFICATION

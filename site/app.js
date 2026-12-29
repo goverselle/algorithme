@@ -147,13 +147,14 @@
     ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le [nom est de type X](#etape=nomsX), le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le [nom est tiré d’un verbe](#etape=nomsBloc) (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
-    ['Y', 'Enclenchement par Y', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).\nLe nom peut aussi hériter du quasi-bloc Y ÊTRE (X VOIR Y) : le livre existe, donc on le voit. Si l’adjectif contient X VOIR Y, le nom remplit Y.\nNiveau 1 : X VOIR Y est dans l’aspect de l’adjectif. *Beau* : X VOIR Y DC X AIMER Y (livre beau).\nNiveau 2 : X VOIR Y est dans l’aspect d’un mot de cet aspect. *Ancien* : Y ÊTRE VIEUX PT Y ÊTRE BEAU, et BEAU contient X VOIR Y (livre ancien).', '3'],
+    ['Y', 'Enclenchement par Y', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3A'],
+    ['Yvoir', 'Enclenchement par Y : le quasi-bloc Y ÊTRE (X VOIR Y)', 'Si 3A échoue, on regarde si le [nom est une chose qu’on peut voir](#etape=nomsVoir). Il hérite alors du quasi-bloc Y ÊTRE (X VOIR Y) : le livre existe, donc on le voit.\nSi l’adjectif contient X VOIR Y, le nom remplit Y.\nNiveau 1 : X VOIR Y est dans l’aspect de l’adjectif. *Beau* : X VOIR Y DC X AIMER Y (livre beau).\nNiveau 2 : X VOIR Y est dans l’aspect d’un mot de cet aspect. *Ancien* : Y ÊTRE VIEUX PT Y ÊTRE BEAU, et BEAU contient X VOIR Y (livre ancien).', '3B'],
     ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est tiré d’un verbe, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
   const raisonEchec = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'verbe' : 'place') : !C.lien ? 'lien' : null);
-  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : 'Y');
+  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? 'Yvoir' : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
   let tous = [];
@@ -240,7 +241,8 @@
     adjectifsX: q => pageAdjectifs(q, 'X', TYPES_X, 'Ces adjectifs ont un X en pointillé : ils attendent d’abord un être, que le nom vient remplir.'),
     adjectifsY: q => pageAdjectifs(q, 'Y', TYPES_Y, 'Ces adjectifs ont un Y en pointillé : ils attendent une chose, que le nom vient remplir. Si X est prioritaire, le nom ne remplit Y que s’il n’est pas un être.'),
     nomsX: q => pageNomsX(q),
-    nomsBloc: q => pageNomsBloc(q) };
+    nomsBloc: q => pageNomsBloc(q),
+    nomsVoir: q => pageNomsVoir(q) };
   // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
   function pageNomsX(q) {
     const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
@@ -250,6 +252,14 @@
     return `<div class="algo-groupe"><div class="section-title">Noms de type X</div><p class="algo-explication">Ces noms désignent un être : leur X est rempli, et ils remplissent le X de l’adjectif.</p>`
       + groupes.map(([nomT, g, note]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary>${note ? `<p class="algo-msg">${note}</p>` : ''}<ul>${g.map(n => `<li>${lienMot(n.mot, n.mot.toLowerCase())}<div class="algo-liste-aspect">${formule(n.e.aspect, [], [], n.e.cellules)}</div></li>`).join('')}</ul></details>`).join('')
       + (groupes.length ? '' : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';
+  }
+  // Les noms qui héritent du quasi-bloc de ÊTRE : Y ÊTRE (X VOIR Y)
+  function pageNomsVoir(q) {
+    const noms = dico.filter(e => (e.herite_quasibloc || {}).de === 'ÊTRE' && ((e.signification || {}).interne || []).some(x => x.categorie === 'nom'))
+      .map(e => ({ mot: e.headword, e: { ...DICO[e.headword], ...((DICO[e.headword] || {}).commeNom || {}) } }))
+      .filter(n => n.mot.toLowerCase().includes(q)).sort((a, b) => a.mot.localeCompare(b.mot, 'fr'));
+    return `<div class="algo-groupe"><div class="section-title">Noms de choses qu’on peut voir (${noms.length})</div><p class="algo-explication">Ces noms héritent du quasi-bloc ${formule('Y ÊTRE (X VOIR Y)', [])} : la chose existe, donc on la voit ; elle existe, pourtant on ne la voit pas.</p>`
+      + (noms.length ? `<ul>${noms.map(n => `<li>${lienMot(n.mot, n.mot.toLowerCase())}<div class="algo-liste-aspect">${formule(n.e.aspect || '', [])}</div></li>`).join('')}</ul>` : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';
   }
   // Les noms de type BLOC, avec le verbe dont ils sont tirés (nom_de) et ce dont ce verbe est une façon (est_un)
   function pageNomsBloc(q) {
