@@ -303,8 +303,8 @@
    "refus",
    "volontaire",
    {
-    "aspect": "NEG X DEVOIR FAIRE PT X FAIRE",
-    "par": "X"
+    "aspect": "NEG X DEVOIR REFUSER PT X REFUSER",
+    "par": "FAIRE"
    }
   ]
  ]

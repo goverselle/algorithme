@@ -215,6 +215,7 @@
   }
 
   let etape = null;                         // null : la page principale ; sinon la page d'une étape
+  const ouvertes = new Set();               // les étapes dépliées par le lecteur ; au départ, toutes sont repliées
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
@@ -230,8 +231,8 @@
       html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
         const ex = q ? ids : exemples(ids);
-        return `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
-          + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</div>';
+        return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
+          + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</details>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     }
     $('groupes').innerHTML = html;
@@ -373,6 +374,8 @@
 
   // ------------------------------------------------------------ événements
   $('recherche').addEventListener('input', afficherListe);
+  // Une recherche déplie tout sans rien retenir ; un clic sur le titre est retenu
+  $('groupes').addEventListener('click', e => { const s = e.target.closest('.algo-etape-pli > summary'); if (!s || $('recherche').value.trim()) return; const d = s.parentNode; ouvertes[d.open ? 'delete' : 'add'](d.dataset.etape); });
   $('groupes').addEventListener('click', e => { const a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); ouvrir(+a.dataset.i); } });
   $('retour').onclick = fermer;
   $('prec').onclick = () => voisin(-1);

@@ -161,3 +161,9 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-liste-aspect .formula { font-size: inherit; margin: 0; }
 .algo-liste-aspect:has(.algo-remplace) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2em; }
 .algo-remplace { font-style: italic; }
+.algo-etape-pli > summary { cursor: pointer; list-style: none; }
+.algo-etape-pli > summary::-webkit-details-marker { display: none; }
+.algo-etape-pli > summary .section-title { display: flex; align-items: center; }
+.algo-etape-pli > summary .section-title::after { content: '▸'; margin-left: auto; padding-right: 0.8rem; font-size: 1.5em; line-height: 1; }
+.algo-etape-pli[open] > summary .section-title::after { content: '▾'; }
+.algo-etape-pli:not([open]) .section-title { margin-bottom: 0; }
