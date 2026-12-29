@@ -5,7 +5,7 @@
 const GRAMMAIRE = typeof require !== 'undefined' ? require('./formes.js') : { FORMES, ATTRIBUTS, SANS_OBJET, SANS_OBJET_NEG, PREPOSITION, A_LUI };
 const voyelle = s => /^[aeiouyhéèêëàâîïôûœ]/i.test(s.replace(/⟦[^|]*\|/g, ''));
 const LETTRE_SEULE = /^[XYZW]['’]*$/;
-const PREPS = 'DE|À|AVEC|SUR|DANS|POUR|COMME';
+const PREPS = 'DE|À|AVEC|SUR|DANS|POUR|COMME|VERS|QUE';
 
 // DC / PT au premier niveau (hors parenthèses)
 function couper(t) {
@@ -66,7 +66,7 @@ function avecPrep(prep, txt) {
   const p = prep.toLowerCase(), m = txt.match(/^(⟦[^|]*\|)?(.*)$/), cadre = m[1] || '', mots = m[2];
   if (p === 'de' && /^le /.test(mots)) return 'du ' + cadre + mots.slice(3);
   if (p === 'à' && /^le /.test(mots)) return 'au ' + cadre + mots.slice(3);
-  if (p === 'de' && voyelle(mots)) return 'd’' + cadre + mots;
+  if ((p === 'de' || p === 'que') && voyelle(mots)) return p.slice(0, -1) + '’' + cadre + mots;
   return p + ' ' + cadre + mots;
 }
 

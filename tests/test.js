@@ -35,6 +35,10 @@ const apos = s => s.replace(/’/g, "'");
     ['sacrifice', 'avare', { statut: "pas d'enclenchement" }],   // l'adjectif nie l'acte
     ['décision', 'compulsif', { aspect: "NEG X VOULOIR DÉCIDER PT NEG X POUVOIR S'EMPÊCHER DÉCIDER" }],
     ['douleur', 'psychosomatique', { attendu: "Quelqu'un n'est pas malade, pourtant il sent la douleur.", aspect: 'NEG X ÊTRE MALADE PT X SENTIR DOULEUR', lien: true }],
+    ['homme', 'libre', { attendu: "L'homme veut faire quelque chose, donc il peut le faire.", par: 'X' }],
+    ['choix', 'libre', { attendu: "Quelqu'un veut choisir, donc il peut choisir.", lien: true }],
+    ['partage', 'égal', { attendu: "Quelqu'un a partagé quelque chose avec quelqu'un d'autre, donc il est le même que lui.", lien: true }],
+    ['porte', 'parallèle', { attendu: "La porte suit quelque chose, pourtant elle ne le rejoint pas.", lien: false }],
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
     ['porte', 'vacant', { attendu: "Personne n'occupe la porte, donc quelqu'un peut l'occuper." }],

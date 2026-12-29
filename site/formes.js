@@ -19,6 +19,8 @@ const FORMES = {
   "TOMBER": {"présent": "tombe", "imparfait": "tombait", "passé composé": "est tombé", "subjonctif": "tombe", "infinitif": "tomber"},
   "POUSSER": {"présent": "pousse", "imparfait": "poussait", "passé composé": "a poussé", "subjonctif": "pousse", "infinitif": "pousser"},
   "CÉDER": {"présent": "cède", "imparfait": "cédait", "passé composé": "a cédé", "subjonctif": "cède", "infinitif": "céder"},
+  "SUIVRE": {"présent": "suit", "imparfait": "suivait", "passé composé": "a suivi", "subjonctif": "suive", "infinitif": "suivre"},
+  "REJOINDRE": {"présent": "rejoint", "imparfait": "rejoignait", "passé composé": "a rejoint", "subjonctif": "rejoigne", "infinitif": "rejoindre"},
   // NEG X DEVOIR : « il n'est pas obligé de », et non « il ne doit pas »
   '(OBLIGÉ)': {"présent": "est obligé de", "imparfait": "était obligé de", "passé composé": "a été obligé de", "subjonctif": "soit obligé de", "infinitif": "être obligé de"},
 };
