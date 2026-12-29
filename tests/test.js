@@ -59,7 +59,9 @@ const apos = s => s.replace(/’/g, "'");
     ['bouton', 'inutile', { attendu: "Quelqu'un appuie sur le bouton, pourtant il n'a rien.", par: 'Y', lien: true }],
     ['gâteau', 'délicieux', { attendu: "Quelqu'un goûte le gâteau, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'délicieux', { lien: false }],                     // on ne le mange pas
-    ['livre', 'difficile', { lien: false }],                     // FAIRE n'est pas précisé : ce n'est pas « il n'a pas le livre »
+    ['mot', 'difficile', { attendu: "Quelqu'un veut dire le mot, donc il doit faire un effort.", par: 'Y', lien: true }],
+    ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
+    ['gâteau', 'difficile', { statut: 'à compléter' }],
     ['mot', 'courageux', { aspect: 'X AVOIR PEUR (X DIRE MOT) PT X DIRE MOT', herite: undefined }],   // étape 3C : DIRE est une façon de FAIRE Y
     ['mer', 'utile', { lien: false }],                           // MER n'hérite pas de X AVOIR Y (X POUVOIR FAIRE W)
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],

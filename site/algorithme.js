@@ -93,7 +93,7 @@ function lireQuasiBloc(q) {
   return A && B ? { A, B } : null;
 }
 // Le nom hérite de « X AVOIR Y (X POUVOIR FAIRE W) » et le précise (FAIRE → LIRE). Trois façons pour l'adjectif de le retrouver :
-//   avoir : il dit X AVOIR c (NÉCESSAIRE), sans parler d'un FAIRE que le nom devrait préciser (FACILE : X FAIRE DC X AVOIR Y) ;
+//   avoir : il dit X AVOIR c (NÉCESSAIRE) ;
 //   usage : il dit X V c, et V est une façon de l'avoir pour en faire quelque chose (SE SERVIR, façon de UTILISER : X AVOIR Y DC X FAIRE W) ;
 //   suite : il dit X V c, et le verbe du nom y mène par un quasi-bloc, pour le même X (X MANGER Y mène à X GOÛTER Y, mais pas Z DIRE Y à X FAIRE Y).
 function parHeritage(en, D, c, dico) {
@@ -101,10 +101,7 @@ function parHeritage(en, D, c, dico) {
     const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
     const propre = P && /^[YW]/.test(P.B.objet || '') && P.B.objet === P.A.objet ? P.B : null;      // ACHETER W ne parle pas de l'argent lui-même
     for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg)) {
-      if (f.verbe === G.A.verbe && f.prep === G.A.prep) {
-        if ([D.A, D.B].some(s => s.verbe === G.B.verbe && !s.objet)) continue;
-        return { f, comment: 'avoir', de: h.de };
-      }
+      if (f.verbe === G.A.verbe && f.prep === G.A.prep) return { f, comment: 'avoir', de: h.de };
       for (let v = f.verbe, vus = new Set(); v && !vus.has(v);) {
         vus.add(v);
         const e = entree(dico, v), a = e && lireAspect(e.aspect || '');
@@ -251,7 +248,7 @@ function calculer(motNom, motAdj, dico) {
     const suite = enA ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
     const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
       : s.objet === e.cellule && s.prep === 'DE' && generique ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})`
-      : ecrire(o.perf && s.objet === e.cellule && s.sujet === o.sujet && !s.modal ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps
+      : ecrire(o.perf && s.sujet === o.sujet && (s.objet === e.cellule ? !s.modal : generique && s.modal) ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps ; et ce qu'il a dû faire pour cela (DIFFICILE)
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (usage) {
     // Le verbe que le nom précise prend la place de celui de l'adjectif : SE SERVIR DE LIVRE → LIRE LIVRE
