@@ -144,7 +144,7 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.', '1A'],
+    ['X', 'Enclenchement par X', 'Il faut deux conditions :\n1. le nom est de type X : son X est rempli (*soldat*, *homme*, *témoin*) ;\n2. l’adjectif a un X en pointillé, c’est-à-dire une place à remplir (*courageux* : X AVOIR PEUR DE Y PT X FAIRE Y).\nLe nom remplit alors le X de l’adjectif : X = soldat.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le nom est tiré d’un verbe (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.', '3'],
