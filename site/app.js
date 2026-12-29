@@ -144,7 +144,7 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Le nom désigne X, l’être dont parle l’adjectif. Il prend la place de X : dans « soldat courageux », c’est le soldat qui a peur et qui combat.'],
+    ['X', 'Enclenchement par X', 'Le nom est de type X : il remplace X dans l’aspect de l’adjectif.\nIl peut aussi l’enrichir : son propre aspect précise les mots très généraux de l’adjectif, comme FAIRE.'],
     ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.'],
     ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.'],
@@ -198,7 +198,9 @@
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
     const p = phraseDe(s), aspect = formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }]);
-    return `${p.ok ? `<div class="algo-liste-resultat">${cadres(p.texte)}</div>` : ''}<div class="algo-liste-aspect">${aspect}</div>${C.duVerbe ? quiEst(s) : ''}`;
+    // Étape 1 : la lettre que le nom remplace, « X = homme dans l'aspect »
+    const remplace = etapeDe(C) === 'X' ? `<span class="algo-remplace">${esc(C.par)} = ${esc(s.nom)} dans l’aspect</span>` : '';
+    return `${p.ok ? `<div class="algo-liste-resultat">${cadres(p.texte)}</div>` : ''}<div class="algo-liste-aspect">${aspect}${remplace}</div>${C.duVerbe ? quiEst(s) : ''}`;
   }
 
   function ligne(i) {

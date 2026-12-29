@@ -34,6 +34,7 @@ const apos = s => s.replace(/’/g, "'");
     ['(nom de rendre)', 'généreux', { par: 'DONNER', aspect: 'Z AVOIR BESOIN DE Y DC X RENDRE Y À Z' }],
     ['sacrifice', 'avare', { statut: "pas d'enclenchement" }],   // l'adjectif nie l'acte
     ['décision', 'compulsif', { aspect: "NEG X VOULOIR DÉCIDER PT NEG X POUVOIR S'EMPÊCHER DÉCIDER" }],
+    ['douleur', 'psychosomatique', { attendu: "Quelqu'un n'est pas malade, pourtant la douleur se voit." }],
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
     ['porte', 'vacant', { attendu: "Personne n'occupe la porte, donc quelqu'un peut l'occuper." }],

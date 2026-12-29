@@ -104,7 +104,8 @@ function phrase(aspect, nom, L, dico, aspectAdj, accompli, qui) {
     if (s.sujetVerbe) return { txt: 'ce', ce: true };
     if (tok === M) { const premier = !vus.has(M); if (!sub) vus.add(M); return { txt: premier || sub ? gn() : genre === 'f' ? 'elle' : 'il', f: genre === 'f' }; }
     if (sub && etre(tok)) { vus.add(tok); return { txt: `⟦o:${tok}|on⟧` }; }
-    if (nul(tok, s.neg)) { return { txt: `⟦o:${tok}|${etre(tok) ? 'personne' : 'rien'}⟧`, vide: true }; }
+    // NEG X ÊTRE MALADE : « quelqu’un n’est pas malade », et non « personne n’est malade »
+    if (nul(tok, s.neg) && !s.attribut) { return { txt: `⟦o:${tok}|${etre(tok) ? 'personne' : 'rien'}⟧`, vide: true }; }
     if (!vus.has(tok)) return { txt: indefini(tok) };
     if (etre(tok)) return { txt: 'il' };
     return s.verbe === 'ÊTRE' && !s.modal ? { txt: 'ce', ce: true } : { txt: 'cela' };
