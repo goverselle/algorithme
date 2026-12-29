@@ -5,7 +5,6 @@ const FORMES = {
   "SIGNER": {"présent": "signe", "imparfait": "signait", "passé composé": "a signé", "subjonctif": "signe", "infinitif": "signer"},
   "AVOIR BESOIN": {"présent": "a besoin", "imparfait": "avait besoin", "passé composé": "a eu besoin", "subjonctif": "ait besoin", "infinitif": "avoir besoin"},
   "EN AVOIR VU": {"présent": "en a vu", "imparfait": "en avait vu", "passé composé": "en a déjà vu", "subjonctif": "en ait vu", "infinitif": "en avoir vu"},
-  "SENTIR": {"présent": "sent", "imparfait": "sentait", "passé composé": "a senti", "subjonctif": "sente", "infinitif": "sentir"},
   "COULER": {"présent": "coule", "imparfait": "coulait", "passé composé": "a coulé", "subjonctif": "coule", "infinitif": "couler"},
   "SE CORROMPRE": {"présent": "se corrompt", "imparfait": "se corrompait", "passé composé": "s'est corrompu", "subjonctif": "se corrompe", "infinitif": "se corrompre"},
   "APPROCHER": {"présent": "approche", "imparfait": "approchait", "passé composé": "a approché", "subjonctif": "approche", "infinitif": "approcher"},

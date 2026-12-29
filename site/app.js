@@ -197,9 +197,10 @@
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
-    const p = phraseDe(s), aspect = formule(C.precis, [], [{ mot: s.nom.toUpperCase(), L: C.par }]);
-    // Étape 1 : la lettre que le nom remplace, « X = homme dans l'aspect »
-    const remplace = etapeDe(C) === 'X' ? `<span class="algo-remplace">${esc(C.par)} = ${esc(s.nom)} dans l’aspect</span>` : '';
+    const p = phraseDe(s), parX = etapeDe(C) === 'X', M = s.nom.toUpperCase();
+    // Étape 1 : l'aspect garde sa lettre, et on dit à côté quel nom la remplace : « X AVOIR PEUR DE Y PT X FAIRE Y   X = homme »
+    const aspect = parX ? formule(C.precis.split(M).join(C.par), [], [], [C.par]) : formule(C.precis, [], [{ mot: M, L: C.par }]);
+    const remplace = parX ? `<span class="algo-remplace">${esc(C.par)} = ${esc(s.nom)}</span>` : '';
     return `${p.ok ? `<div class="algo-liste-resultat">${cadres(p.texte)}</div>` : ''}<div class="algo-liste-aspect">${aspect}${remplace}</div>${C.duVerbe ? quiEst(s) : ''}`;
   }
 

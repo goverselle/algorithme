@@ -84,7 +84,7 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, H = null, generique = false, lien = true;
+  let o = null, dit = null, H = null, generique = false, lien = true;
 
   // L'enclenchement par VERBE SUBSTANTIVÉ : le nom est un BLOC, la substantivation d'un verbe (acte).
   // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
@@ -128,6 +128,9 @@ function calculer(motNom, motAdj, dico) {
         if (!objet && cel) {                                          // le nom dit-il la même chose de ce qu'il nomme ?
           const s = [N.A, N.B].find(x => x.sujet === cel && !x.neg && x.verbe === h);
           if (s) { lien = true; H = h; raison = `${motNom} : ${ecrire(s)}`; break; }
+          // ou une façon de le dire : SENTIR est une façon de SE VOIR ; ce qu'on sent (l'objet de SENTIR) est ce qui se voit (le sujet de SE VOIR)
+          const v = !f.objet && [N.A, N.B].find(x => !x.neg && !x.prep && (x.sujet === cel || x.objet === cel) && faconDe(x.verbe, h, dico) === true);
+          if (v) { lien = true; H = h; dit = { f, v }; raison = `${motNom} : ${ecrire(v)}, et ${v.verbe} est une façon de ${h}`; break; }
         }
       }
       ok = lien || !exige;
@@ -187,6 +190,11 @@ function calculer(motNom, motAdj, dico) {
     const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
       : s.objet === e.cellule && s.prep === 'DE' && generique ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})`
       : ecrire(o.perf && s.objet === e.cellule && s.sujet === o.sujet && !s.modal ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps
+    r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
+  } else if (dit) {
+    // Le verbe du nom prend la place de celui de l'adjectif, avec ses participants : DOULEUR SE VOIR → X SENTIR DOULEUR
+    r.specification = { de: H, en: dit.v.verbe, segment: dit.v === N.A ? 'A' : 'B' };
+    const ec = s => s === dit.f ? ecrire({ ...dit.v, neg: s.neg, modal: s.modal, perf: s.perf, reste: '' }, { [cel]: M }) : ecrire(s, g);
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   }
   if (inconnus.size) r.aVerifier = [...inconnus];
