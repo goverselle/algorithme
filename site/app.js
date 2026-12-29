@@ -149,12 +149,13 @@
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le [nom est tiré d’un verbe](#etape=nomsBloc) (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
     ['Y', 'Enclenchement par Y', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3A'],
     ['Yvoir', 'Enclenchement par Y : le quasi-bloc Y ÊTRE (X VOIR Y)', 'Si 3A échoue, on regarde si le [nom est une chose qu’on peut voir](#etape=nomsVoir). Il hérite alors du quasi-bloc Y ÊTRE (X VOIR Y) : le livre existe, donc on le voit.\nSi l’adjectif contient X VOIR Y, le nom remplit Y.\nNiveau 1 : X VOIR Y est dans l’aspect de l’adjectif. *Beau* : X VOIR Y DC X AIMER Y (livre beau).\nNiveau 2 : X VOIR Y est dans l’aspect d’un mot de cet aspect. *Ancien* : Y ÊTRE VIEUX PT Y ÊTRE BEAU, et BEAU contient X VOIR Y (livre ancien).', '3B'],
+    ['Yavoir', 'Enclenchement par Y : le quasi-bloc X AVOIR Y (X POUVOIR FAIRE W)', 'Si 3B échoue, on regarde si le [nom est une chose qu’on peut avoir](#etape=nomsAvoir). Il hérite alors du quasi-bloc X AVOIR Y (X POUVOIR FAIRE W), et il précise *faire* : on a un livre, donc on peut le lire ; on a un gâteau, donc on peut le manger.\nL’adjectif contient X AVOIR Y : *nécessaire* (livre nécessaire).\nL’adjectif dit qu’on se sert de Y. Le nom dit comment : *utile*, SE SERVIR DE Y devient LIRE Y (livre utile).\nLe verbe du nom mène au verbe de l’adjectif : *délicieux*, qui mange goûte (gâteau délicieux).', '3C'],
     ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est tiré d’un verbe, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
   const raisonEchec = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'verbe' : 'place') : !C.lien ? 'lien' : null);
-  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? 'Yvoir' : 'Y');
+  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? (C.herite.de === 'AVOIR' ? 'Yavoir' : 'Yvoir') : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
   let tous = [];
@@ -242,7 +243,8 @@
     adjectifsY: q => pageAdjectifs(q, 'Y', TYPES_Y, 'Ces adjectifs ont un Y en pointillé : ils attendent une chose, que le nom vient remplir. Si X est prioritaire, le nom ne remplit Y que s’il n’est pas un être.'),
     nomsX: q => pageNomsX(q),
     nomsBloc: q => pageNomsBloc(q),
-    nomsVoir: q => pageNomsVoir(q) };
+    nomsVoir: q => pageNomsVoir(q),
+    nomsAvoir: q => pageNomsAvoir(q) };
   // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
   function pageNomsX(q) {
     const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
@@ -260,6 +262,14 @@
       .filter(n => n.mot.toLowerCase().includes(q)).sort((a, b) => a.mot.localeCompare(b.mot, 'fr'));
     return `<div class="algo-groupe"><div class="section-title">Noms de choses qu’on peut voir (${noms.length})</div><p class="algo-explication">Ces noms héritent du quasi-bloc ${formule('Y ÊTRE (X VOIR Y)', [])} : la chose existe, donc on la voit ; elle existe, pourtant on ne la voit pas.</p>`
       + (noms.length ? `<ul>${noms.map(n => `<li>${lienMot(n.mot, n.mot.toLowerCase())}<div class="algo-liste-aspect">${formule(n.e.aspect || '', [])}</div></li>`).join('')}</ul>` : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';
+  }
+  // Les noms qui héritent du quasi-bloc de AVOIR et le précisent : X AVOIR Y (X POUVOIR LIRE Y)
+  function pageNomsAvoir(q) {
+    const noms = dico.filter(e => (e.herite_precise || []).some(h => h.de === 'AVOIR') && ((e.signification || {}).interne || []).some(x => x.categorie === 'nom') && e.headword.toLowerCase().includes(q))
+      .sort((a, b) => a.headword.localeCompare(b.headword, 'fr'));
+    const ligneNom = e => { const h = e.herite_precise.find(x => x.de === 'AVOIR'); return `<li>${lienMot(e.headword, e.headword.toLowerCase())}${h.precise ? ` <span class="algo-remplace">FAIRE → ${esc(h.precise)}</span>` : ''}<div class="algo-liste-aspect">${formule(h.quasibloc || h.general, [])}</div></li>`; };
+    return `<div class="algo-groupe"><div class="section-title">Noms de choses qu’on peut avoir (${noms.length})</div><p class="algo-explication">Ces noms héritent du quasi-bloc ${formule('X AVOIR Y (X POUVOIR FAIRE W)', [])}. Chacun peut préciser ce qu’on fait de la chose.</p>`
+      + (noms.length ? `<ul>${noms.map(ligneNom).join('')}</ul>` : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';
   }
   // Les noms de type BLOC, avec le verbe dont ils sont tirés (nom_de) et ce dont ce verbe est une façon (est_un)
   function pageNomsBloc(q) {

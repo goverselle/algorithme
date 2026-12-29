@@ -87,6 +87,36 @@ function contient(D, V, c, dico) {
   }
   return null;
 }
+// « X AVOIR Y (X POUVOIR LIRE Y) » → { A: X AVOIR Y, B: X POUVOIR LIRE Y }
+function lireQuasiBloc(q) {
+  const m = q.replace(/\*/g, '').match(/^([^()]+) \((.+)\)$/), A = m && lireSegment(m[1]), B = m && lireSegment(m[2]);
+  return A && B ? { A, B } : null;
+}
+// Le nom hérite de « X AVOIR Y (X POUVOIR FAIRE W) » et le précise (FAIRE → LIRE). Trois façons pour l'adjectif de le retrouver :
+//   avoir : il dit X AVOIR c (NÉCESSAIRE), sans parler d'un FAIRE que le nom devrait préciser (FACILE : X FAIRE DC X AVOIR Y) ;
+//   usage : il dit X V c, et V est une façon de l'avoir pour en faire quelque chose (SE SERVIR, façon de UTILISER : X AVOIR Y DC X FAIRE W) ;
+//   suite : il dit X V c, et le verbe du nom y mène par un quasi-bloc (MANGER Y mène à GOÛTER Y).
+function parHeritage(en, D, c, dico) {
+  for (const h of (en && en.heritePrecise) || []) {
+    const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
+    const propre = P && /^[YW]/.test(P.B.objet || '') && P.B.objet === P.A.objet ? P.B : null;      // ACHETER W ne parle pas de l'argent lui-même
+    for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg)) {
+      if (f.verbe === G.A.verbe && f.prep === G.A.prep) {
+        if ([D.A, D.B].some(s => s.verbe === G.B.verbe && !s.objet)) continue;
+        return { f, comment: 'avoir', de: h.de };
+      }
+      for (let v = f.verbe, vus = new Set(); v && !vus.has(v);) {
+        vus.add(v);
+        const e = entree(dico, v), a = e && lireAspect(e.aspect || '');
+        if (a && a.c === 'DC' && a.A.verbe === G.A.verbe && a.A.objet && !a.A.neg && a.B.verbe === G.B.verbe && !a.B.neg) return { f, comment: 'usage', propre, de: h.de };
+        v = e && e.estUn ? genreDe(e).verbe : null;
+      }
+      const ev = propre && entree(dico, propre.verbe);
+      if (((ev && ev.quasiBlocs) || []).some(q => { const b = lireQuasiBloc(q); return b && b.A.verbe === propre.verbe && !b.A.neg && !b.B.neg && b.A.objet && b.B.objet === b.A.objet && b.B.verbe === f.verbe && b.B.prep === f.prep; })) return { f, comment: 'suite', propre, de: h.de };
+    }
+  }
+  return null;
+}
 const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
 
 function calculer(motNom, motAdj, dico) {
@@ -100,7 +130,7 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, dit = null, herite = null, H = null, generique = false, lien = true;
+  let o = null, dit = null, herite = null, usage = null, H = null, generique = false, lien = true;
 
   // L'enclenchement par NOM DÉVERBAL : le nom est un BLOC, tiré d'un verbe (acte).
   // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
@@ -155,6 +185,15 @@ function calculer(motNom, motAdj, dico) {
       // Le quasi-bloc hérité : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
       const V = !lien && !exige && cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
       if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
+      // Le quasi-bloc hérité et précisé : ce qu'on a, on peut en faire quelque chose
+      const p = !lien && !exige && cel ? parHeritage(en, D, c, dico) : null;
+      if (p) {
+        lien = true; H = p.f.verbe; herite = { de: p.de, verbe: H, comment: p.comment };
+        raison = p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+          : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
+          : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`;
+        if (p.comment === 'usage' && p.propre) usage = p;
+      }
       ok = lien || !exige;
       if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
@@ -213,6 +252,12 @@ function calculer(motNom, motAdj, dico) {
     const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
       : s.objet === e.cellule && s.prep === 'DE' && generique ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})`
       : ecrire(o.perf && s.objet === e.cellule && s.sujet === o.sujet && !s.modal ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps
+    r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
+  } else if (usage) {
+    // Le verbe que le nom précise prend la place de celui de l'adjectif : SE SERVIR DE LIVRE → LIRE LIVRE
+    const { f, propre } = usage;
+    r.specification = { de: H, en: propre.verbe, segment: f === D.A ? 'A' : 'B' };
+    const ec = s => ecrire(s === f ? { ...s, verbe: propre.verbe, prep: propre.prep } : s, g);
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (dit) {
     // Le verbe du nom prend la place de celui de l'adjectif, avec ses participants : DOULEUR SE VOIR → X SENTIR DOULEUR

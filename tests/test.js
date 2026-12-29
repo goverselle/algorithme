@@ -54,6 +54,13 @@ const apos = s => s.replace(/’/g, "'");
     ['livre', 'psychosomatique', { lien: false }],               // Y SE VOIR n'est pas X VOIR Y
     ['livre', 'stagnant', { lien: false }],
     ['douleur', 'beau', { lien: false }],                        // DOULEUR n'hérite pas du quasi-bloc
+    ['livre', 'nécessaire', { attendu: "Quelqu'un a besoin de quelque chose, donc il doit avoir le livre.", par: 'Y', lien: true }],
+    ['livre', 'utile', { attendu: "Quelqu'un lit le livre, donc il a quelque chose.", par: 'Y', lien: true }],
+    ['bouton', 'inutile', { attendu: "Quelqu'un appuie sur le bouton, pourtant il n'a rien.", par: 'Y', lien: true }],
+    ['gâteau', 'délicieux', { attendu: "Quelqu'un goûte le gâteau, donc il l'aime.", par: 'Y', lien: true }],
+    ['livre', 'délicieux', { lien: false }],                     // on ne le mange pas
+    ['livre', 'difficile', { lien: false }],                     // FAIRE n'est pas précisé : ce n'est pas « il n'a pas le livre »
+    ['mer', 'utile', { lien: false }],                           // MER n'hérite pas de X AVOIR Y (X POUVOIR FAIRE W)
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
     ['porte', 'vacant', { attendu: "Personne n'occupe la porte, donc quelqu'un peut l'occuper." }],

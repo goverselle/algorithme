@@ -25,6 +25,8 @@ function construireDico(entrees) {
       quasiBlocs: (sig.externe || []).map(q => q.quasibloc).filter(Boolean),
       gabarit: e.template_syntaxique || null,   // X PARTAGER Y AVEC Z
       heriteDe: (e.herite_quasibloc || {}).de || null,   // LIVRE hérite du quasi-bloc de ÊTRE : Y ÊTRE (X VOIR Y)
+      // LIVRE hérite de X AVOIR Y (X POUVOIR FAIRE W), précisé : X AVOIR Y (X POUVOIR LIRE Y)
+      heritePrecise: (e.herite_precise || []).map(h => ({ de: h.de, general: h.general, propre: h.quasibloc || null })),
       objetLibre: !!e.objet_libre,      // SAVOIR : son objet peut être n'importe quoi
       formes: e.formes || null,
       genre: e.genre || null,
