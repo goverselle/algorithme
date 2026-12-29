@@ -148,16 +148,14 @@
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par verbe substantivé', 'Le nom est un BLOC : un verbe substantivé (refus = REFUSER). On cherche dans ce verbe celui de l’adjectif : FAIRE pour courageux, DONNER pour généreux. S’il y est, le verbe du nom prend sa place.', '2'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.', '3'],
-    ['echec', 'Pas d’enclenchement', 'On s’attend à un enclenchement, mais il ne se fait pas : le verbe de l’adjectif ne se retrouve pas dans le nom, ou l’adjectif dit que l’acte n’est pas fait.', '4'],
-    ['recale', 'Recalés', 'Le nom et l’adjectif ne vont pas ensemble : le nom n’est pas ce dont parle l’adjectif. Pour l’algorithme, le syntagme ne fait pas sens, comme « vent courageux ».', '5'],
-    ['sanslien', 'Lien non trouvé', 'Le nom peut prendre la place de Y, mais on ne retrouve dans le nom aucun verbe de l’adjectif. Le calcul ne prouve donc rien : le syntagme peut faire sens ou non.', '6'],
-    ['completer', 'À compléter', 'Il manque une information dans le dictionnaire pour faire le calcul.', '7'],
-    ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '8']];
+    ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.', '4'],
+    ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est un verbe substantivé, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
-  const etapeDe = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'echec' : 'recale') : !C.lien ? 'sanslien' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : 'Y');
+  // Pourquoi le sens n'est pas trouvé ; null s'il l'est
+  const raisonEchec = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'verbe' : 'place') : !C.lien ? 'lien' : null);
+  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : 'Y');
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
-  // Ne sont pas repris ceux auxquels il manque une information (« à compléter »).
   let tous = [];
   function chercherTous() {
     const vus = new Set(liste.map(cle)), mots = c => dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === c)).map(e => e.headword.toLowerCase());
@@ -167,7 +165,7 @@
       const s = { nom, adjectif, info: {} };
       if (nom === adjectif || vus.has(cle(s))) continue;
       s.calcul = calc(s);
-      if (s.calcul.statut !== 'à compléter') plus.push(s);
+      plus.push(s);
     }
     tous = [...liste, ...plus];
   }
@@ -192,12 +190,19 @@
     return choisis;
   }
 
+  // Les échecs : un exemple de chaque raison à tour de rôle
+  function exemplesEchec(ids) {
+    const par = ['verbe', 'place', 'lien', 'completer'].map(k => exemples(ids.filter(i => raisonEchec(tous[i].calcul || {}) === k))), choisis = [];
+    for (let n = 0; n < EXEMPLES; n++) for (const g of par) if (g[n] !== undefined && choisis.length < EXEMPLES) choisis.push(g[n]);
+    return choisis;
+  }
+
   // Le résultat du calcul, visible dès la liste : l'enchaînement en français, et l'aspect auquel il est associé
   function resultatListe(s) {
     const C = s.calcul || {};
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
-    if (C.statut !== 'réussi') return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
+    if (C.statut !== 'réussi' || !C.lien) return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
     const p = phraseDe(s), parX = /^X/.test(etapeDe(C)), M = s.nom.toUpperCase();
     // Étape 1 : l'aspect garde sa lettre, et on dit à côté quel nom la remplace : « X AVOIR PEUR DE Y PT X FAIRE Y   X = homme »
     const aspect = parX ? formule(C.precis.split(M).join(C.par), [], [], [C.par]) : formule(C.precis, [], [{ mot: M, L: C.par }]);
@@ -208,7 +213,7 @@
   function ligne(i) {
     const s = tous[i], C = s.calcul || {}, note = D.store.notes[cle(s)];
     let b = C.statut !== 'réussi' ? '' : (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
-      + (C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '');
+      + (C.lien && C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '');
     if (note && note.avis) b += `<span class="algo-badge algo-badge--${note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir'}">${esc(note.avis)}</span>`;
     if (aspectChange(s)) b += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
     return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${b}${resultatListe(s)}</li>`;
@@ -230,7 +235,7 @@
     } else {
       html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
-        const ex = q ? ids : exemples(ids);
+        const ex = q ? ids : k === 'echoue' ? exemplesEchec(ids) : exemples(ids);
         return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
           + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</details>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
@@ -355,7 +360,8 @@
   function selonAdresse() {
     const h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^etape=(.+)$/), i = m ? -1 : tous.findIndex(s => cle(s) === h);
     if (i >= 0) return ouvrir(i);
-    etape = m && ETAPES.some(e => e[0] === m[1]) ? m[1] : null;
+    const k = m && (/^(echec|recale|sanslien|completer)$/.test(m[1]) ? 'echoue' : m[1]);          // anciennes adresses
+    etape = k && ETAPES.some(e => e[0] === k) ? k : null;
     $('recherche').value = '';
     fermer(); $('content').scrollTop = 0; window.scrollTo(0, 0);
   }
