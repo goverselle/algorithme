@@ -144,7 +144,7 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’adjectif est de type X et si le nom est de type X, le nom remplit le X de l’adjectif.', '1A'],
+    ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le nom est de type X, le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le nom est tiré d’un verbe (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.', '3'],
@@ -223,15 +223,28 @@
 
   let etape = null;                         // null : la page principale ; sinon la page d'une étape
   const ouvertes = new Set();               // les étapes dépliées par le lecteur ; au départ, toutes sont repliées
+  // Dans une note : *mot* en italique, [texte](#adresse) en lien
+  const noteHtml = n => esc(n).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((#[\w=]+)\)/g, '<a href="$2">$1</a>');
+  // Les adjectifs dont la première cellule, la prioritaire, est un X en pointillé (lus dans le dictionnaire)
+  const TYPES_X = [['X seulement', c => c.join() === 'X'], ['X en priorité, puis une autre place', c => c[0] === 'X' && c.length > 1], ['Z, un être aussi', c => c[0] === 'Z']];
+  function pageAdjectifsX(q) {
+    const adjs = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'adjectif')).map(e => e.headword)
+      .filter(a => DICO[a] && DICO[a].aspect && (DICO[a].cellules || []).length && a.toLowerCase().includes(q)).sort((a, b) => a.localeCompare(b, 'fr'));
+    const groupes = TYPES_X.map(([nomT, dans]) => [nomT, adjs.filter(a => dans(DICO[a].cellules))]).filter(g => g[1].length);
+    return `<div class="algo-groupe"><div class="section-title">Adjectifs de type X</div><p class="algo-explication">Ces adjectifs ont un X en pointillé : ils attendent d’abord un être, que le nom vient remplir.</p>`
+      + groupes.map(([nomT, g]) => `<h3 class="algo-chemin">${nomT} (${g.length})</h3><ul>${g.map(a => `<li>${lienMot(a, a.toLowerCase())}<div class="algo-liste-aspect">${formule(DICO[a].aspect, DICO[a].cellules)}</div></li>`).join('')}</ul>`).join('')
+      + (groupes.length ? '' : '<p class="algo-msg">Aucun adjectif ne correspond à la recherche.</p>') + '</div>';
+  }
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
-    $('retour-liste').hidden = seule < 0; $('bloc-ajout').hidden = seule >= 0;
+    $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape;
+    if (etape === 'adjectifsX') { $('groupes').innerHTML = pageAdjectifsX(q); return; }
     const titre = (n, t) => `<div class="section-title">${n}. ${esc(t)}</div>`;
     let html = '';
     if (seule >= 0) {                       // la liste complète, par adjectif
       const [k, t, note, n] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
-      html = `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
+      html = `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${noteHtml(note)}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
         + (k === 'echoue'
           ? FREQUENCES.map(([nomF, dans]) => { const g = ids.filter(i => dans(frequence(tous[i]))); return g.length ? `<h3 class="algo-chemin">${nomF} (${g.length})</h3><ul>${g.map(ligne).join('')}</ul>` : ''; }).join('')
           : adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('')) + '</div>';
@@ -240,7 +253,7 @@
       html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
         const ex = q ? ids : k === 'echoue' ? ids.slice(0, EXEMPLES) : exemples(ids);
-        return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${esc(note).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p><ul>${ex.map(ligne).join('')}</ul>`
+        return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${noteHtml(note)}</p><ul>${ex.map(ligne).join('')}</ul>`
           + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</details>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     }
@@ -365,7 +378,7 @@
     const h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^etape=(.+)$/), i = m ? -1 : tous.findIndex(s => cle(s) === h);
     if (i >= 0) return ouvrir(i);
     const k = m && (/^(echec|recale|sanslien|completer)$/.test(m[1]) ? 'echoue' : m[1]);          // anciennes adresses
-    etape = k && ETAPES.some(e => e[0] === k) ? k : null;
+    etape = k && (k === 'adjectifsX' || ETAPES.some(e => e[0] === k)) ? k : null;
     $('recherche').value = '';
     fermer(); $('content').scrollTop = 0; window.scrollTo(0, 0);
   }
