@@ -47,6 +47,12 @@ const apos = s => s.replace(/’/g, "'");
     ['soldat', 'fiable', { attendu: "Le soldat doit combattre, donc quelqu'un se fie à lui.", par: 'X' }],
     ['soldat', 'curieux', { attendu: "Le soldat ne sait pas quelque chose, pourtant il veut le savoir.", par: 'X' }],
     ['livre', 'curieux', { attendu: "Quelqu'un ne sait pas quelque chose sur le livre, pourtant il veut le savoir.", par: 'Y' }],
+    ['livre', 'beau', { attendu: "Quelqu'un voit le livre, donc il l'aime.", par: 'Y', lien: true }],
+    ['livre', 'étrange', { attendu: "Quelqu'un voit le livre, pourtant il ne le comprend pas.", par: 'Y', lien: true }],
+    ['livre', 'ancien', { attendu: "Le livre est vieux, pourtant il est beau.", par: 'Y', lien: true }],   // niveau 2 : X VOIR Y est dans BEAU
+    ['livre', 'psychosomatique', { lien: false }],               // Y SE VOIR n'est pas X VOIR Y
+    ['livre', 'stagnant', { lien: false }],
+    ['douleur', 'beau', { lien: false }],                        // DOULEUR n'hérite pas du quasi-bloc
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
     ['porte', 'vacant', { attendu: "Personne n'occupe la porte, donc quelqu'un peut l'occuper." }],

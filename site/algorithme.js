@@ -71,6 +71,22 @@ function origine(N, cel, H, prep, dico, inconnus) {
   });
   return c.find(s => s.perf) || c[0] || null;
 }
+// Le quasi-bloc dont le nom hérite : *Y* ÊTRE (X VOIR *Y*) → VOIR. Ce que le nom nomme existe, donc on le voit.
+function verbeHerite(en, dico) {
+  const p = en && en.heriteDe && entree(dico, en.heriteDe);
+  for (const q of (p && p.quasiBlocs) || []) { const m = q.match(/^\*([YW])\* \S+ \([XZ] (.+) \*\1\*\)$/); if (m) return m[2]; }
+  return null;
+}
+// L'adjectif contient-il « X V c » ? Niveau 1 : dans son aspect (BEAU : X VOIR Y). Niveau 2 : dans l'aspect d'un mot qu'il dit de c (ANCIEN : Y ÊTRE BEAU).
+function contient(D, V, c, dico) {
+  const dit = (a, x) => [a.A, a.B].some(s => /^[XZ]/.test(s.sujet) && s.verbe === V && s.objet === x && !s.prep && !s.neg);
+  if (dit(D, c)) return { niveau: 1 };
+  for (const s of [D.A, D.B]) {
+    const m = s.sujet === c && !s.neg && !s.objet && s.verbe.match(/^ÊTRE (.+)$/), e = m && entree(dico, m[1]), a = e && lireAspect(e.aspect || '');
+    if (a && dit(a, (e.cellules || [])[0])) return { niveau: 2, mot: m[1] };
+  }
+  return null;
+}
 const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
 
 function calculer(motNom, motAdj, dico) {
@@ -136,6 +152,9 @@ function calculer(motNom, motAdj, dico) {
       // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
       const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
+      // Le quasi-bloc hérité : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
+      const V = !lien && !exige && cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
+      if (vu) { lien = true; H = V; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
       ok = lien || !exige;
       if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
