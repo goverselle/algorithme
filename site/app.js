@@ -148,14 +148,17 @@
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le [nom est tiré d’un verbe](#etape=nomsBloc) (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
     ['Yvoir', 'Enclenchement par Y : le quasi-bloc Y ÊTRE (X VOIR Y)', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn regarde d’abord si le [nom est une chose qu’on peut voir](#etape=nomsVoir). Il hérite alors du quasi-bloc Y ÊTRE (X VOIR Y) : le livre existe, donc on le voit.\nSi l’adjectif contient X VOIR Y, le nom remplit Y.\nNiveau 1 : X VOIR Y est dans l’aspect de l’adjectif. *Beau* : X VOIR Y DC X AIMER Y (livre beau).\nNiveau 2 : X VOIR Y est dans l’aspect d’un mot de cet aspect. *Ancien* : Y ÊTRE VIEUX PT Y ÊTRE BEAU, et BEAU contient X VOIR Y (livre ancien).', '3A'],
-    ['Yavoir', 'Enclenchement par Y : le quasi-bloc X AVOIR Y (X POUVOIR FAIRE W)', 'Si 3A échoue, on regarde si le [nom est une chose qu’on peut avoir](#etape=nomsAvoir). Il hérite alors du quasi-bloc X AVOIR Y (X POUVOIR FAIRE W), et il précise *faire* : on a un livre, donc on peut le lire ; on a un gâteau, donc on peut le manger.\nL’adjectif contient X AVOIR Y : *nécessaire* (livre nécessaire).\nL’adjectif dit qu’on se sert de Y. Le nom dit comment : *utile*, SE SERVIR DE Y devient LIRE Y (livre utile).\nLe verbe du nom mène au verbe de l’adjectif : *délicieux*, qui mange goûte (gâteau délicieux).', '3B'],
+    ['Yavoir', 'Enclenchement par Y : le quasi-bloc X AVOIR Y (X POUVOIR FAIRE W)', 'On regarde aussi, même si 3A réussit, si le [nom est une chose qu’on peut avoir](#etape=nomsAvoir) : un livre peut être beau, parce qu’on le voit, et utile, parce qu’on l’a. Il hérite alors du quasi-bloc X AVOIR Y (X POUVOIR FAIRE W), et il précise *faire* : on a un livre, donc on peut le lire ; on a un gâteau, donc on peut le manger.\nL’adjectif contient X AVOIR Y : *nécessaire* (livre nécessaire).\nL’adjectif dit qu’on se sert de Y. Le nom dit comment : *utile*, SE SERVIR DE Y devient LIRE Y (livre utile).\nLe verbe du nom mène au verbe de l’adjectif : *délicieux*, qui mange goûte (gâteau délicieux).', '3B'],
     ['Y', 'Enclenchement par Y : les autres verbes', 'Si 3A et 3B échouent, on cherche dans le nom un autre verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3C'],
     ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est tiré d’un verbe, mais l’adjectif ne parle que d’un être, X. Dans « décision prudente », celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
   const raisonEchec = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'verbe' : 'place') : !C.lien ? 'lien' : null);
-  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? (C.herite.de === 'AVOIR' ? 'Yavoir' : 'Yvoir') : 'Y');
+  const parQuasiBloc = h => (h.de === 'AVOIR' ? 'Yavoir' : 'Yvoir');
+  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? parQuasiBloc(C.herite) : 'Y');
+  // Un syntagme peut être dans deux étapes : 3A (VOIR) et 3B (AVOIR) ne s'excluent pas
+  const etapesDe = C => (C.aussi && !raisonEchec(C) ? [etapeDe(C), parQuasiBloc(C.aussi)] : [etapeDe(C)]);
 
   // Tous les syntagmes : ceux du site, puis ceux que l'algorithme trouve dans le dictionnaire (chaque nom avec chaque adjectif).
   let tous = [];
@@ -183,7 +186,7 @@
     return ids.sort((a, b) => v.get(b)[0] - v.get(a)[0] || v.get(b)[1] - v.get(a)[1]);
   }
   const FREQUENCES = [['Courants', f => f >= 10], ['Rares', f => f > 0 && f < 10], ['Presque jamais rencontrés', f => f === 0], ['Pas encore mesurés', f => f === undefined]];
-  const deEtape = k => { const ids = tous.map((s, i) => i).filter(i => etapeDe(tous[i].calcul || {}) === k); return k === 'echoue' ? parFrequence(ids) : ids; };
+  const deEtape = k => { const ids = tous.map((s, i) => i).filter(i => etapesDe(tous[i].calcul || {}).includes(k)); return k === 'echoue' ? parFrequence(ids) : ids; };
 
   // Les exemples : d'abord ceux de la liste de Lily, puis des adjectifs et des noms différents
   function exemples(ids) {

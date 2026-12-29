@@ -21,6 +21,8 @@ const apos = s => s.replace(/’/g, "'");
   const dico = construireDico(entrees);
   // Pas encore de nom tiré de RENDRE dans le dictionnaire : un nom fictif vérifie « une façon de DONNER Y »
   dico['(NOM DE RENDRE)'] = { aspect: dico.RENDRE.aspect, cellules: null, bloc: true, nomDe: 'RENDRE', quasiBlocs: [] };
+  // Pas encore d'adjectif qui contienne à la fois X VOIR Y et X AVOIR Y : un adjectif fictif vérifie que 3A et 3B ne s'excluent pas
+  dico['(VOIR ET AVOIR)'] = { aspect: 'X VOIR Y DC X VOULOIR AVOIR Y', cellules: ['Y'], quasiBlocs: [] };
   const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
   console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
   let echecs = 0;
@@ -63,6 +65,10 @@ const apos = s => s.replace(/’/g, "'");
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
     ['gâteau', 'difficile', { statut: 'à compléter' }],
     ['mot', 'courageux', { aspect: 'X AVOIR PEUR (X DIRE MOT) PT X DIRE MOT', herite: undefined }],   // étape 3C : DIRE est une façon de FAIRE Y
+    ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
+    ['mer', '(voir et avoir)', { lien: true, deux: 'ÊTRE' }],
+    ['livre', 'beau', { deux: 'ÊTRE' }],
+    ['livre', 'utile', { deux: 'AVOIR' }],
     ['mer', 'utile', { lien: false }],                           // MER n'hérite pas de X AVOIR Y (X POUVOIR FAIRE W)
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],
     ['homme', 'cool', { attendu: "Quelque chose n'est pas grave, donc l'homme ne s'en inquiète pas." }],
@@ -95,7 +101,8 @@ const apos = s => s.replace(/’/g, "'");
       if (!ok) echecs++;
       console.log(`   enchaînement attendu : ${info.aspect}  → ${ok ? 'OK' : 'ÉCHEC'}`);
     }
-    for (const k of ['statut', 'lien', 'par', 'herite']) if (info && k in info) {
+    r.deux = [r.herite, r.aussi].filter(Boolean).map(h => h.de).join('+');
+    for (const k of ['statut', 'lien', 'par', 'herite', 'deux']) if (info && k in info) {
       const ok = r[k] === info[k];
       if (!ok) echecs++;
       console.log(`   ${k} attendu : ${info[k]}  → ${ok ? 'OK' : 'ÉCHEC'}`);

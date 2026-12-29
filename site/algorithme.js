@@ -127,7 +127,7 @@ function calculer(motNom, motAdj, dico) {
   if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
-  let o = null, dit = null, herite = null, usage = null, H = null, generique = false, lien = true;
+  let o = null, dit = null, herite = null, aussi = null, usage = null, H = null, generique = false, lien = true;
 
   // L'enclenchement par NOM DÉVERBAL : le nom est un BLOC, tiré d'un verbe (acte).
   // H = ce que l'adjectif dit qu'on fait (X FAIRE Y, X DONNER Y À Z). Il faut retrouver H :
@@ -164,12 +164,15 @@ function calculer(motNom, motAdj, dico) {
       const V = cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
       if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
       // 3B. Le quasi-bloc hérité et précisé X AVOIR Y (X POUVOIR FAIRE W) : ce qu'on a, on peut en faire quelque chose
-      const p = !lien && cel ? parHeritage(en, D, c, dico) : null;
+      //     3A et 3B ne s'excluent pas : on regarde 3B même si 3A a réussi, et le syntagme peut être dans les deux
+      const p = cel ? parHeritage(en, D, c, dico) : null;
       if (p) {
-        lien = true; H = p.f.verbe; herite = { de: p.de, verbe: H, comment: p.comment };
-        raison = p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+        const h = { de: p.de, verbe: p.f.verbe, comment: p.comment }, dja = herite ? `${raison} ; et ` : '';
+        if (herite) aussi = h; else herite = h;
+        lien = true; H = p.f.verbe;
+        raison = dja + (p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
           : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
-          : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`;
+          : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`);
         if (p.comment === 'usage' && p.propre) usage = p;
       }
       // 3C. Tout le reste : un autre verbe que l'adjectif dit de c, et qu'on retrouve dans le nom
@@ -215,6 +218,7 @@ function calculer(motNom, motAdj, dico) {
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = e.duVerbe ? {} : { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
+  if (aussi) r.aussi = aussi;
   if (herite) r.herite = herite;                                      // par le quasi-bloc dont le nom hérite : une étape à part
   r.precis = r.general;
 
