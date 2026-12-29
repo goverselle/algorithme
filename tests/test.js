@@ -67,6 +67,7 @@ const apos = s => s.replace(/’/g, "'");
     ['mot', 'courageux', { aspect: 'X AVOIR PEUR (X DIRE MOT) PT X DIRE MOT', herite: undefined }],   // étape 3C : DIRE est une façon de FAIRE Y
     ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
     ['mer', '(voir et avoir)', { lien: true, deux: 'ÊTRE' }],
+    ['gâteau', 'tentant', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
     ['livre', 'beau', { deux: 'ÊTRE' }],
     ['livre', 'utile', { deux: 'AVOIR' }],
     ['mer', 'utile', { lien: false }],                           // MER n'hérite pas de X AVOIR Y (X POUVOIR FAIRE W)
