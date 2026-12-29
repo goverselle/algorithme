@@ -44,6 +44,7 @@ const apos = s => s.replace(/’/g, "'");
     ['témoignage', 'courageux', { attendu: "Quelqu'un avait peur de témoigner, pourtant il a témoigné.", lien: true }],
     ['soldat', 'volontaire', { attendu: "Le soldat n'est pas obligé de combattre, pourtant il combat.", par: 'X' }],
     ['témoin', 'volontaire', { attendu: "Le témoin n'est pas obligé de le dire, pourtant il le dit.", par: 'X' }],
+    ['soldat', 'fiable', { attendu: "Le soldat doit combattre, donc quelqu'un se fie à lui.", par: 'X' }],
     ['soldat', 'curieux', { attendu: "Le soldat ne sait pas quelque chose, pourtant il veut le savoir.", par: 'X' }],
     ['livre', 'curieux', { attendu: "Quelqu'un ne sait pas quelque chose sur le livre, pourtant il veut le savoir.", par: 'Y' }],
     ['décision', 'prudent', { attendu: "Quelque chose est dangereux, donc celui qui décide y est attentif." }],

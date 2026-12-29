@@ -144,7 +144,7 @@
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
   const ETAPES = [
-    ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le nom est de type X, le nom remplit le X de l’adjectif.', '1A'],
+    ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le [nom est de type X](#etape=nomsX), le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
     ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le nom est tiré d’un verbe (refus ← REFUSER). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple RENDRE → DONNER), alors ce type d’enclenchement fonctionne.', '2'],
     ['Y', 'Enclenchement par Y', 'Le nom désigne Y, la chose dont parle l’adjectif. On cherche dans le nom le verbe de l’adjectif : un livre est écrit, et ÉCRIRE est une façon de FAIRE.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (objet curieux).', '3'],
@@ -235,11 +235,22 @@
       + groupes.map(([nomT, g]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary><ul>${g.map(a => `<li>${lienMot(a, a.toLowerCase())}<div class="algo-liste-aspect">${formule(DICO[a].aspect, DICO[a].cellules)}</div></li>`).join('')}</ul></details>`).join('')
       + (groupes.length ? '' : '<p class="algo-msg">Aucun adjectif ne correspond à la recherche.</p>') + '</div>';
   }
+  const PAGES = { adjectifsX: q => pageAdjectifsX(q), nomsX: q => pageNomsX(q) };
+  // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
+  function pageNomsX(q) {
+    const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
+      .filter(n => n.e && n.e.aspect && /^[XZ]/.test((n.e.cellules || [])[0] || '') && n.mot.toLowerCase().includes(q)).sort((a, b) => a.mot.localeCompare(b.mot, 'fr'));
+    const etre = n => { const N = lireAspect(n.e.aspect); return !!N && estEtre(N, n.e.cellules[0]); };
+    const groupes = [['Noms de type X', noms.filter(etre), ''], ['X, mais pas un être', noms.filter(n => !etre(n)), 'Leur aspect dit que X ne veut rien : ils ne peuvent pas remplir le X d’un adjectif.']].filter(g => g[1].length);
+    return `<div class="algo-groupe"><div class="section-title">Noms de type X</div><p class="algo-explication">Ces noms désignent un être : leur X est rempli, et ils remplissent le X de l’adjectif.</p>`
+      + groupes.map(([nomT, g, note]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary>${note ? `<p class="algo-msg">${note}</p>` : ''}<ul>${g.map(n => `<li>${lienMot(n.mot, n.mot.toLowerCase())}<div class="algo-liste-aspect">${formule(n.e.aspect, [], [], n.e.cellules)}</div></li>`).join('')}</ul></details>`).join('')
+      + (groupes.length ? '' : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';
+  }
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
     $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape;
-    if (etape === 'adjectifsX') { $('groupes').innerHTML = pageAdjectifsX(q); return; }
+    if (PAGES[etape]) { $('groupes').innerHTML = PAGES[etape](q); return; }
     const titre = (n, t) => `<div class="section-title">${n}. ${esc(t)}</div>`;
     let html = '';
     if (seule >= 0) {                       // la liste complète, par adjectif
@@ -378,7 +389,7 @@
     const h = decodeURIComponent(location.hash.slice(1)), m = h.match(/^etape=(.+)$/), i = m ? -1 : tous.findIndex(s => cle(s) === h);
     if (i >= 0) return ouvrir(i);
     const k = m && (/^(echec|recale|sanslien|completer)$/.test(m[1]) ? 'echoue' : m[1]);          // anciennes adresses
-    etape = k && (k === 'adjectifsX' || ETAPES.some(e => e[0] === k)) ? k : null;
+    etape = k && (PAGES[k] || ETAPES.some(e => e[0] === k)) ? k : null;
     $('recherche').value = '';
     fermer(); $('content').scrollTop = 0; window.scrollTo(0, 0);
   }
