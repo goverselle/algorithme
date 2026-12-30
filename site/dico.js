@@ -7,8 +7,10 @@ function construireDico(entrees) {
   const dico = {};
   const interne = m => (((entrees || []).find(x => x.headword === m) || {}).signification || {}).interne || [];
   for (const e of entrees || []) {
-    // un mot qui hérite (GÂTEAU de PLAT) : son aspect est lu dans l'entrée parente
-    const sig = e.signification || {}, a0 = (sig.interne || [])[0] || null, pere = e.herite && interne(e.herite)[0], a = a0 && pere ? { ...a0, aspect: pere.aspect } : a0;
+    // un mot qui hérite (GÂTEAU de PLAT et de NOURRITURE) : ses aspects sont lus dans les entrées parentes, dans l'ordre
+    const parents = [].concat(e.herite || []), sig = { ...(e.signification || {}) };
+    sig.interne = (sig.interne || []).map((x, i) => { const p = parents[i] && interne(parents[i])[0]; return p ? { ...x, aspect: p.aspect } : x; });
+    const a = sig.interne[0] || null;
     const cellulesDe = x => {
       if (!x) return null;
       if (Array.isArray(x.priorite) && x.priorite.length) return x.priorite.flat();
@@ -16,16 +18,16 @@ function construireDico(entrees) {
       return c.length === 1 ? c : null;
     };
     const cellules = cellulesDe(a), estBloc = x => !!x && (x.cellules || []).includes('BLOC');
-    const n0 = (sig.interne || []).find(x => x.categorie === 'nom'), n = n0 === a0 ? a : n0;      // un mot à la fois adjectif et nom (MORT) : sa face de nom
+    const n = sig.interne.find(x => x.categorie === 'nom');      // un mot à la fois adjectif et nom (MORT) : sa face de nom
     dico[e.headword.toUpperCase()] = {
       aspect: a && a.aspect ? a.aspect.replace(/\*/g, '') : null,
       cellules,
       bloc: estBloc(a),                 // le nom nomme toute la situation
       commeNom: n && n !== a ? { aspect: n.aspect.replace(/\*/g, ''), cellules: cellulesDe(n), bloc: estBloc(n) } : null,
-      autres: (sig.interne || []).filter(x => x.categorie === 'nom' && x !== n0 && x.aspect).map(x => x.aspect.replace(/\*/g, '')),   // ses autres aspects de nom (LIVRE : X LIRE Y DC X APPRENDRE W)
+      autres: (sig.interne || []).filter(x => x.categorie === 'nom' && x !== n && x.aspect).map(x => x.aspect.replace(/\*/g, '')),   // ses autres aspects de nom (LIVRE : X LIRE Y DC X APPRENDRE W)
       nom: !!n,                         // le mot a une face de nom
       estUn: e.est_un || null,
-      parent: e.herite || null,         // GÂTEAU hérite de PLAT
+      parents,                          // GÂTEAU hérite de PLAT et de NOURRITURE
       pasFaconDe: e.pas_facon_de || [], // vérifié : FAIRE ne reprend pas DIRE
       primitif: /^Primitif sémantique/.test(e.nb || ''),   // AVOIR, POUVOIR, VOULOIR : une façon de rien
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
