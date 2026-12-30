@@ -7,6 +7,7 @@ const FORMES = {
   "EN AVOIR VU": {"présent": "en a vu", "imparfait": "en avait vu", "passé composé": "en a déjà vu", "subjonctif": "en ait vu", "infinitif": "en avoir vu"},
   "COULER": {"présent": "coule", "imparfait": "coulait", "passé composé": "a coulé", "subjonctif": "coule", "infinitif": "couler"},
   "SE CORROMPRE": {"présent": "se corrompt", "imparfait": "se corrompait", "passé composé": "s'est corrompu", "subjonctif": "se corrompe", "infinitif": "se corrompre"},
+  "S'ÉLOIGNER": {"présent": "s’éloigne", "imparfait": "s’éloignait", "passé composé": "s’est éloigné", "subjonctif": "s’éloigne", "infinitif": "s’éloigner"},
   "APPROCHER": {"présent": "approche", "imparfait": "approchait", "passé composé": "a approché", "subjonctif": "approche", "infinitif": "approcher"},
   "FAIRE DU MAL": {"présent": "fait du mal", "imparfait": "faisait du mal", "passé composé": "a fait du mal", "subjonctif": "fasse du mal", "infinitif": "faire du mal"},
   "AVOIR MAL": {"présent": "a mal", "imparfait": "avait mal", "passé composé": "a eu mal", "subjonctif": "ait mal", "infinitif": "avoir mal"},

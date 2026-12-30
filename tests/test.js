@@ -52,6 +52,10 @@ const apos = s => s.replace(/’/g, "'");
     ['soldat', 'curieux', { attendu: "Le soldat ne sait pas quelque chose, pourtant il veut le savoir.", par: 'X' }],
     ['livre', 'curieux', { attendu: "Quelqu'un ne sait pas quelque chose sur le livre, pourtant il veut le savoir.", par: 'Y' }],
     ['livre', 'beau', { attendu: "Quelqu'un voit le livre, donc il l'aime.", par: 'Y', lien: true }],
+    ['porte', 'laid', { attendu: "Quelqu'un voit la porte, donc il ne l'aime pas.", par: 'Y', lien: true }],
+    ['homme', 'repoussant', { attendu: "Quelqu'un voit l'homme, donc il veut s'en éloigner.", par: 'Y', lien: true }],
+    ['décision', 'laid', { lien: false }],
+    ['gâteau', 'appétissant', { attendu: "Quelqu'un voit le gâteau, donc il veut le manger.", par: 'Y', lien: true }],
     ['livre', 'étrange', { attendu: "Quelqu'un voit le livre, pourtant il ne le comprend pas.", par: 'Y', lien: true }],
     ['livre', '(vieux et beau)', { attendu: "Le livre est vieux, pourtant il est beau.", par: 'Y', lien: true }],   // niveau 2 : X VOIR Y est dans BEAU
     ['livre', 'curieux', { herite: undefined }],                 // étape 3C : SAVOIR accepte n'importe quel Y
