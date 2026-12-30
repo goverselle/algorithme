@@ -92,16 +92,18 @@ function lireQuasiBloc(q) {
   const m = q.replace(/\*/g, '').match(/^([^()]+) \((.+)\)$/), A = m && lireSegment(m[1]), B = m && lireSegment(m[2]);
   return A && B ? { A, B } : null;
 }
-// Le nom hérite de « X AVOIR Y (X POUVOIR FAIRE W) » et le précise (FAIRE → LIRE). Trois façons pour l'adjectif de le retrouver :
+// Le nom hérite de « X AVOIR Y (X POUVOIR FAIRE W) » et le précise (FAIRE → LIRE). Quatre façons pour l'adjectif de le retrouver :
 //   avoir : il dit X AVOIR c (NÉCESSAIRE) ;
 //   usage : il dit X V c, et V est une façon de l'avoir pour en faire quelque chose (SE SERVIR, façon de UTILISER : X AVOIR Y DC X FAIRE W) ;
+//   propre : il dit X V c, et V est le verbe du nom lui-même (APPÉTISSANT : X MANGER Y ; un gâteau, on peut le manger) ;
 //   suite : il dit X V c, et le verbe du nom y mène par un quasi-bloc, pour le même X (X MANGER Y mène à X GOÛTER Y, mais pas Z DIRE Y à X FAIRE Y).
-function parHeritage(en, D, c, dico) {
+function parHeritage(en, D, c, dico, seulement) {
   for (const h of (en && en.heritePrecise) || []) {
     const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
     const propre = P && /^[YW]/.test(P.B.objet || '') && P.B.objet === P.A.objet ? P.B : null;      // ACHETER W ne parle pas de l'argent lui-même
-    for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg)) {
+    for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && (!seulement || s === seulement))) {
       if (f.verbe === G.A.verbe && f.prep === G.A.prep) return { f, comment: 'avoir', de: h.de };
+      if (propre && f.verbe === propre.verbe && f.prep === propre.prep) return { f, comment: 'propre', propre, de: h.de };
       for (let v = f.verbe, vus = new Set(); v && !vus.has(v);) {
         vus.add(v);
         const e = entree(dico, v), a = e && lireAspect(e.aspect || '');
@@ -113,6 +115,31 @@ function parHeritage(en, D, c, dico) {
     }
   }
   return null;
+}
+// Les verbes que des noms du dictionnaire disent de ce qu'ils nomment : hérités (VOIR, AVOIR), précisés (MANGER, LIRE) ou dans leur aspect (ÉCRIRE).
+// Rien n'est écrit à la main : un nouveau nom dans le dictionnaire suffit pour ajouter un verbe.
+const cleVerbe = s => s.verbe + (s.prep ? ' ' + s.prep : ''), VERBES = new WeakMap();
+function verbesDesNoms(dico) {
+  if (VERBES.has(dico)) return VERBES.get(dico);
+  const v = new Set();
+  for (const e0 of Object.values(dico)) {
+    if (!e0.nom) continue;
+    const e = e0.commeNom ? { ...e0, ...e0.commeNom } : e0, c = (e.cellules || [])[0], N = lireAspect(e.aspect || ''), V = verbeHerite(e, dico);
+    if (V) v.add(V);
+    for (const h of e.heritePrecise || []) for (const q of [h.general, h.propre]) {
+      const b = q && lireQuasiBloc(q); if (!b) continue;
+      v.add(cleVerbe(b.A)); if (b.B.objet && b.B.objet === b.A.objet) v.add(cleVerbe(b.B));
+    }
+    if (c && N) for (const s of [N.A, N.B]) if (/^[XZ]/.test(s.sujet) && s.objet === c && !s.neg) v.add(cleVerbe(s));
+  }
+  VERBES.set(dico, v); return v;
+}
+// La règle commune à 3A, 3B et 3C : chaque terme que l'adjectif dit de c (X V c) doit se retrouver dans le nom, si V est un verbe que des noms contiennent.
+// Les autres verbes (AIMER, COMPRENDRE) sont ce que l'adjectif apporte au nom. → le premier terme qui manque, ou null
+function termeManquant(en, N, cel, D, c, dico) {
+  const V = verbeHerite(en, dico), connus = verbesDesNoms(dico);
+  return [D.A, D.B].find(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && connus.has(cleVerbe(s)) && !(entree(dico, s.verbe) || {}).objetLibre
+    && !(s.verbe === V && !s.prep) && !parHeritage(en, D, c, dico, s) && !origine(N, cel, s.verbe, s.prep, dico, new Set())) || null;
 }
 const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
 
@@ -171,6 +198,7 @@ function calculer(motNom, motAdj, dico) {
         if (herite) aussi = h; else herite = h;
         lien = true; H = p.f.verbe;
         raison = dja + (p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+          : p.comment === 'propre' ? `${motNom} est une chose qu'on a, dont on peut ${ecrire({ ...p.propre, modal: null }).replace(/^\S+ /, '')}, et X ${ecrire({ ...p.f, modal: null }).replace(/^\S+ /, '')} est dans ${motAdj}`
           : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
           : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`);
         if (p.comment === 'usage' && p.propre) usage = p;
@@ -194,8 +222,12 @@ function calculer(motNom, motAdj, dico) {
       // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
       const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
+      // Un terme ne suffit pas si l'autre manque : MER TENTANT, on voit la mer (3A), mais on ne peut pas l'avoir
+      const manquant = lien && cel ? termeManquant(en, N, cel, D, c, dico) : null;
+      if (manquant) { lien = false; herite = aussi = usage = o = dit = null; generique = false; H = manquant.verbe; }
       ok = lien || !exige;
-      if (!lien) {
+      if (manquant) raison = `${motAdj} dit X ${cleVerbe(manquant)} ${c}, et on ne trouve pas ${cleVerbe(manquant)} dans ${motNom}`;
+      else if (!lien) {
         const verbes = [...new Set(S.filter(s => s.objet === c || s.sujet === c).map(s => s.verbe))].join(', ');
         if (exige) H = exige;
         raison = !exige ? `aucun verbe de ${motAdj} (${verbes}) ne se retrouve dans ${motNom}` : inconnus.size ? 'on ne sait pas'

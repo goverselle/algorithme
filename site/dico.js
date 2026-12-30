@@ -20,6 +20,7 @@ function construireDico(entrees) {
       cellules,
       bloc: estBloc(a),                 // le nom nomme toute la situation
       commeNom: n && n !== a ? { aspect: n.aspect.replace(/\*/g, ''), cellules: cellulesDe(n), bloc: estBloc(n) } : null,
+      nom: !!n,                         // le mot a une face de nom
       estUn: e.est_un || null,
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
       quasiBlocs: (sig.externe || []).map(q => q.quasibloc).filter(Boolean),
