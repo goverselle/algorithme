@@ -231,6 +231,13 @@ function calculer(motNom, motAdj, dico) {
       // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
       const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
+      // ou un verbe auquel mène celui de l'adjectif, par un quasi-bloc. NOUVEAU dit Y ÊTRE ; Y ÊTRE (Y SE PASSER) ; CIRCONSTANCE dit Y SE PASSER
+      if (!lien && cel) for (const s of S) {
+        if (s.sujet !== c || s.objet || s.neg) continue;
+        const b = ((entree(dico, s.verbe) || {}).quasiBlocs || []).map(lireQuasiBloc).find(b => b && b.A.verbe === s.verbe && !b.A.neg && !b.B.neg && !b.A.modal && !b.B.modal
+          && !b.A.objet && !b.B.objet && b.A.sujet === b.B.sujet && [N.A, N.B].some(n => n.sujet === cel && n.verbe === b.B.verbe && !n.neg && !n.objet));
+        if (b) { lien = true; H = s.verbe; raison = `${motAdj} dit ${c} ${s.verbe}, ${s.verbe} mène à ${b.B.verbe}, et ${c} ${b.B.verbe} est dans ${motNom}`; break; }
+      }
       // Un terme ne suffit pas si l'autre manque : MER TENTANT, on voit la mer (3A), mais on ne peut pas l'avoir
       const manquant = lien && cel ? termeManquant(en, N, cel, D, c, dico) : null;
       if (manquant) { lien = false; herite = aussi = usage = o = dit = null; generique = false; H = manquant.verbe; }
