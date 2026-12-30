@@ -486,12 +486,15 @@
     });
     return trouves.sort((a, b) => a.rang - b.rang || a.ordre - b.ordre || a.echec - b.echec || b.f - a.f || a.i - b.i).slice(0, PROPOSITIONS).map(x => x.i);
   }
+  // Résolu (✓ et le numéro de l'étape, ou des deux étapes) ou échoué (✗)
+  const etatHTML = C => (raisonEchec(C) ? '<small class="algo-etat algo-etat--echec">✗ échoué</small>'
+    : `<small class="algo-etat algo-etat--resolu">✓ étape ${etapesDe(C).map(k => ETAPES.find(e => e[0] === k)[3]).join(' et ')}</small>`);
   let choix = [], actif = 0;
   function proposer() {
     const ouvert = !!$('aller').value.trim();
     $('aller-choix').hidden = !ouvert; $('aller').setAttribute('aria-expanded', ouvert);
     if (choix.length) $('aller').setAttribute('aria-activedescendant', 'choix-' + actif); else $('aller').removeAttribute('aria-activedescendant');
-    $('aller-choix').innerHTML = choix.map((i, n) => `<li id="choix-${n}" role="option" data-i="${i}" aria-selected="${n === actif}"><span>${esc(libelle(tous[i]))}</span>${raisonEchec(tous[i].calcul || {}) ? '<small>sens échoué</small>' : ''}</li>`).join('')
+    $('aller-choix').innerHTML = choix.map((i, n) => `<li id="choix-${n}" role="option" data-i="${i}" aria-selected="${n === actif}"><span>${esc(libelle(tous[i]))}</span>${etatHTML(tous[i].calcul || {})}</li>`).join('')
       || '<li class="algo-msg">Aucun syntagme trouvé. Les deux mots doivent être dans le dictionnaire.</li>';
   }
   function fermerChoix() { choix = []; $('aller-choix').hidden = true; $('aller').setAttribute('aria-expanded', false); }

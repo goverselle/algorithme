@@ -201,4 +201,6 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-aller li { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; margin: 0; padding: 0.6rem 0.9rem; font-size: 0.85rem; }
 .algo-aller li[data-i] { cursor: pointer; }
 .algo-aller li[aria-selected="true"], .algo-aller li[data-i]:hover { background: var(--bg-quasi, #eef8ee); }
-.algo-aller small { font-size: 0.7rem; opacity: 0.6; white-space: nowrap; }
+.algo-aller small { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.algo-etat--resolu { color: #2a7a2a; }
+.algo-etat--echec { color: #c62828; }
