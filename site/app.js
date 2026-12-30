@@ -236,7 +236,7 @@
   // Dans une note : *mot* en italique (le mot dont on parle, en minuscules), `X VOIR Y` en formule, [texte](#adresse) en lien
   const minuscule = v => `<em>${esc(v.replace(/[A-ZÀ-Ý]{2,}/g, m => m.toLowerCase()))}</em>`;
   const noteHtml = n => n.split('`').map((x, i) => (i % 2 ? formule(x) : noteTexte(x))).join('');
-  const noteTexte = n => esc(n).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((#[\w=]+)\)/g, '<a href="$2">$1</a>');
+  const noteTexte = n => esc(n).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((#[\w=]+)\)/g, '<a href="$2">$1</a>');
   // Les adjectifs qui ont un X, ou un Y, en pointillé (lus dans le dictionnaire), rangés selon l'ordre de leurs places
   const TYPES_Y = [['Y seulement', c => c.join() === 'Y'], ['X en priorité, puis Y', c => /^[XZ]/.test(c[0]) && c.includes('Y')]];
   const TYPES_X = [['X seulement', c => c.join() === 'X'], ['X en priorité, puis une autre place', c => c[0] === 'X' && c.length > 1], ['Z, un être aussi', c => c[0] === 'Z']];
@@ -254,7 +254,14 @@
     nomsX: q => pageNomsX(q),
     nomsBloc: q => pageNomsBloc(q),
     nomsVoir: q => pageNomsVoir(q),
-    nomsAvoir: q => pageNomsAvoir(q) };
+    nomsAvoir: q => pageNomsAvoir(q),
+    notes: () => pageNotes() };
+  // Les notes (notes.js), avec les classes de la page « Règles » du dictionnaire ; les exemples sont calculés ici
+  function pageNotes() {
+    const exemple = ([n, a]) => { const i = tous.findIndex(s => s.nom === n && s.adjectif === a); return i < 0 ? '' : `<ul class="algo-note-exemple">${ligne(i)}</ul>`; };
+    return `<div class="regles"><h2 class="headword">Notes</h2>${(window.NOTES || []).map(n => `<details class="regle-note"><summary>${noteHtml(n.titre)}</summary>`
+      + n.texte.map(t => (t.exemple ? exemple(t.exemple) : `<p>${noteHtml(t)}</p>`)).join('') + '</details>').join('')}</div>`;
+  }
   // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
   function pageNomsX(q) {
     const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
@@ -294,7 +301,7 @@
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
-    $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape;
+    $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape; document.querySelector('.algo-recherche').hidden = etape === 'notes';
     if (PAGES[etape]) { $('groupes').innerHTML = PAGES[etape](q); return; }
     const titre = (n, t) => `<div class="section-title">${n}. ${esc(t)}</div>`;
     let html = '';

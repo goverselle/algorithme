@@ -184,3 +184,9 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-qb ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
 .algo-qb li { margin: 0.35rem 0; }
 .algo-qb li > .algo-msg { display: block; }
+
+/* Notes : même présentation que les règles du dictionnaire */
+.algo-recherche[hidden] { display: none; }
+.algo-note-exemple { list-style: none; margin: 0.4rem 0 1rem; padding-left: 1.5rem; }
+.algo-note-exemple .algo-badge { display: none; }
+.entry-updated a[href="#etape=notes"] { color: #111; font-weight: 700; }
