@@ -26,10 +26,16 @@
         <button id="sync" class="filter-btn" title="Forcer la mise à jour du dictionnaire" aria-label="Forcer la mise à jour">↻</button></div>
     </div>
 
+    <!-- Chercher un syntagme, sur toutes les pages : un choix ouvre son calcul -->
+    <div class="sb-search algo-aller">
+      <input id="aller" type="text" placeholder="Chercher un syntagme : prix bas, gâteau tentant..." aria-label="Chercher un syntagme" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="aller-choix" aria-autocomplete="list">
+      <ul id="aller-choix" role="listbox" hidden></ul>
+    </div>
+
     <!-- Écran 1 : la liste -->
     <section id="liste">
       <nav class="algo-nav" id="retour-liste-nav"><button id="retour-liste" class="btn-pill btn-pill--dim" hidden>← Les étapes</button></nav>
-      <div class="sb-search algo-recherche"><input id="recherche" type="search" placeholder="Chercher un syntagme..." autocomplete="off" spellcheck="false"></div>
+      <div class="sb-search algo-recherche"><input id="recherche" type="search" placeholder="Filtrer cette page..." autocomplete="off" spellcheck="false"></div>
       <div id="groupes"><p class="algo-chargement">Chargement…</p></div>
       <div id="bloc-ajout">
       <div class="section-title">Ajouter un syntagme</div>

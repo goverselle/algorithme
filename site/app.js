@@ -304,7 +304,7 @@
   function afficherListe() {
     const q = $('recherche').value.trim().toLowerCase(), filtre = ids => (q ? ids.filter(i => libelle(tous[i]).toLowerCase().includes(q)) : ids);
     const seule = ETAPES.findIndex(e => e[0] === etape);
-    $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape; document.querySelector('.algo-recherche').hidden = etape === 'notes';
+    $('retour-liste').hidden = !etape; $('bloc-ajout').hidden = !!etape; document.querySelector('.algo-recherche').hidden = !etape || etape === 'notes';
     if (PAGES[etape]) { $('groupes').innerHTML = PAGES[etape](q); return; }
     const titre = (n, t) => `<div class="section-title">${n}. ${esc(t)}</div>`;
     let html = '';
@@ -464,6 +464,50 @@
     $('recherche').value = '';
     fermer(); $('content').scrollTop = 0; window.scrollTo(0, 0);
   }
+
+  // ------------------------------------------------------------ chercher un syntagme : ce qu'on tape propose des syntagmes, un choix ouvre le calcul
+  const PROPOSITIONS = 8;
+  const simple = t => t.toLowerCase().replace(/œ/g, 'oe').replace(/[’']/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const morceaux = t => simple(t).split(/[^a-z]+/).filter(Boolean);
+  // « erreur habituelle », « décisions prudentes » : le dictionnaire écrit l'adjectif au masculin singulier
+  const masculins = m => [m, m.replace(/s$/, '')].flatMap(t => [t, t.replace(/e$/, ''), t.replace(/([lnts])\1e$/, '$1'), t.replace(/euse$/, 'eux'), t.replace(/ve$/, 'f'), t.replace(/elle$/, 'eau'), t.replace(/che$/, 'c'), t.replace(/gue$/, 'g')]);
+  function chercherSyntagmes(texte) {
+    const tousMots = morceaux(texte), sans = tousMots.filter(m => !/^(un|une|des|le|la|les|l|d)$/.test(m)), q = sans.length ? sans : tousMots;
+    if (!q.length) return [];
+    const formes = q.map(masculins), trouves = [];
+    tous.forEach((s, i) => {
+      const mots = morceaux(libelle(s)); let rang = 0;
+      for (let k = 0; k < q.length; k++) {
+        if (formes[k].some(f => mots.includes(f))) continue;         // le mot entier
+        if (!mots.some(m => m.startsWith(q[k]))) return;              // ou son début
+        rang++;
+      }
+      trouves.push({ i, rang, ordre: formes[0].some(f => mots[0].startsWith(f)) ? 0 : 1, echec: raisonEchec(s.calcul || {}) ? 1 : 0, f: frequence(s) || 0 });
+    });
+    return trouves.sort((a, b) => a.rang - b.rang || a.ordre - b.ordre || a.echec - b.echec || b.f - a.f || a.i - b.i).slice(0, PROPOSITIONS).map(x => x.i);
+  }
+  let choix = [], actif = 0;
+  function proposer() {
+    const ouvert = !!$('aller').value.trim();
+    $('aller-choix').hidden = !ouvert; $('aller').setAttribute('aria-expanded', ouvert);
+    if (choix.length) $('aller').setAttribute('aria-activedescendant', 'choix-' + actif); else $('aller').removeAttribute('aria-activedescendant');
+    $('aller-choix').innerHTML = choix.map((i, n) => `<li id="choix-${n}" role="option" data-i="${i}" aria-selected="${n === actif}"><span>${esc(libelle(tous[i]))}</span>${raisonEchec(tous[i].calcul || {}) ? '<small>sens échoué</small>' : ''}</li>`).join('')
+      || '<li class="algo-msg">Aucun syntagme trouvé. Les deux mots doivent être dans le dictionnaire.</li>';
+  }
+  function fermerChoix() { choix = []; $('aller-choix').hidden = true; $('aller').setAttribute('aria-expanded', false); }
+  function aller(i) { $('aller').value = ''; fermerChoix(); $('aller').blur(); ouvrir(i); window.scrollTo(0, 0); }
+  const taper = () => { choix = chercherSyntagmes($('aller').value); actif = 0; proposer(); };
+  $('aller').addEventListener('input', taper);
+  $('aller').addEventListener('focus', taper);
+  $('aller').addEventListener('blur', fermerChoix);
+  $('aller').addEventListener('keydown', e => {
+    if (e.key === 'Escape') return fermerChoix();
+    if (!choix.length || e.isComposing) return;
+    if (e.key === 'Enter') { e.preventDefault(); aller(choix[actif]); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); actif = (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length; proposer(); }
+  });
+  $('aller-choix').addEventListener('mousedown', e => e.preventDefault());      // garder le champ actif jusqu'au clic
+  $('aller-choix').addEventListener('click', e => { const l = e.target.closest('li[data-i]'); if (l) aller(+l.dataset.i); });
 
   // ------------------------------------------------------------ infobulle (classe du dictionnaire)
   const tip = document.createElement('div');
