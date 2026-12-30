@@ -77,7 +77,7 @@ function verbeHerite(en, dico) {
   for (const q of (p && p.quasiBlocs) || []) { const m = q.match(/^\*([YW])\* \S+ \([XZ] (.+) \*\1\*\)$/); if (m) return m[2]; }
   return null;
 }
-// L'adjectif contient-il « X V c » ? Niveau 1 : dans son aspect (BEAU : X VOIR Y). Niveau 2 : dans l'aspect d'un mot qu'il dit de c (ANCIEN : Y ÊTRE BEAU).
+// L'adjectif contient-il « X V c » ? Niveau 1 : dans son aspect (BEAU : X VOIR Y). Niveau 2 : dans l'aspect d'un mot qu'il dit de c (Y ÊTRE BEAU ; aucun adjectif du dictionnaire n'est dans ce cas pour l'instant).
 function contient(D, V, c, dico) {
   const dit = (a, x) => [a.A, a.B].some(s => /^[XZ]/.test(s.sujet) && s.verbe === V && s.objet === x && !s.prep && !s.neg);
   if (dit(D, c)) return { niveau: 1 };

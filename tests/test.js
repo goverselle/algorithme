@@ -22,6 +22,8 @@ const apos = s => s.replace(/’/g, "'");
   // Pas encore de nom tiré de RENDRE dans le dictionnaire : un nom fictif vérifie « une façon de DONNER Y »
   dico['(NOM DE RENDRE)'] = { aspect: dico.RENDRE.aspect, cellules: null, bloc: true, nomDe: 'RENDRE', quasiBlocs: [] };
   // Pas encore d'adjectif qui contienne à la fois X VOIR Y et X AVOIR Y : un adjectif fictif vérifie que 3A et 3B ne s'excluent pas
+  // Adjectif fictif pour le niveau 2 : X VOIR Y est dans BEAU, que l'adjectif dit de Y
+  dico['(VIEUX ET BEAU)'] = { aspect: 'Y ÊTRE VIEUX PT Y ÊTRE BEAU', cellules: ['Y'], quasiBlocs: [] };
   dico['(VOIR ET AVOIR)'] = { aspect: 'X VOIR Y DC X VOULOIR AVOIR Y', cellules: ['Y'], quasiBlocs: [] };
   const depart = JSON.parse(fs.readFileSync(path.join(__dirname, '../donnees/depart.json'), 'utf8'));
   console.log(`Dictionnaire : ${source}, ${entrees.length} entrées\n`);
@@ -51,7 +53,7 @@ const apos = s => s.replace(/’/g, "'");
     ['livre', 'curieux', { attendu: "Quelqu'un ne sait pas quelque chose sur le livre, pourtant il veut le savoir.", par: 'Y' }],
     ['livre', 'beau', { attendu: "Quelqu'un voit le livre, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'étrange', { attendu: "Quelqu'un voit le livre, pourtant il ne le comprend pas.", par: 'Y', lien: true }],
-    ['livre', 'ancien', { attendu: "Le livre est vieux, pourtant il est beau.", par: 'Y', lien: true }],   // niveau 2 : X VOIR Y est dans BEAU
+    ['livre', '(vieux et beau)', { attendu: "Le livre est vieux, pourtant il est beau.", par: 'Y', lien: true }],   // niveau 2 : X VOIR Y est dans BEAU
     ['livre', 'curieux', { herite: undefined }],                 // étape 3C : SAVOIR accepte n'importe quel Y
     ['livre', 'psychosomatique', { lien: false }],               // Y SE VOIR n'est pas X VOIR Y
     ['livre', 'stagnant', { lien: false }],
