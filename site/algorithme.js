@@ -39,11 +39,14 @@ const entree = (dico, mot) => dico[mot.toUpperCase()] || null;
 // « FAIRE Y » → { verbe: 'FAIRE', objet: true } ; « FAIRE » → { verbe: 'FAIRE', objet: false }
 const genreDe = e => { const g = e.estUn.toUpperCase(), v = g.replace(new RegExp(` ${LETTRE}$`), ''); return { verbe: v, objet: v !== g }; };
 
+// Le dictionnaire dit que ce n'est pas une façon de H : vérifié (DIRE), ou c'est un primitif (AVOIR)
+const nonFacon = (e, H) => !!e && (e.primitif || (e.pasFaconDe || []).includes(H));
 // Le verbe v est-il une façon de H ? true, false, ou null si le dictionnaire ne le dit pas
 function faconDe(v, H, dico, vus = new Set()) {
   if (v === H) return true;
   if (vus.has(v)) return false; vus.add(v);
   const e = entree(dico, v); if (!e) return null;
+  if (nonFacon(e, H)) return false;
   if (e.estUn) return faconDe(genreDe(e).verbe, H, dico, vus) === true;
   const a = lireAspect(e.aspect || ''); if (!a) return null;
   return !a.A.neg && a.A.sujet === 'X' && a.A.verbe === H;          // ex. X FAIRE Y DC X AVOIR Y
@@ -52,7 +55,7 @@ function faconDe(v, H, dico, vus = new Set()) {
 function faconDeObjet(v, H, dico, vus = new Set()) {
   if (v === H) return true;
   if (vus.has(v)) return false; vus.add(v);
-  const e = entree(dico, v); if (!e || !e.estUn) return null;
+  const e = entree(dico, v); if (nonFacon(e, H)) return false; if (!e || !e.estUn) return null;
   const g = genreDe(e);
   return g.objet && faconDeObjet(g.verbe, H, dico, vus) === true;
 }
@@ -265,6 +268,15 @@ function calculer(motNom, motAdj, dico) {
       const ec = s => s.verbe === h ? ecrire({ ...s, verbe: v.verbe, objet: null, prep: null }, g) : ecrire(s, { ...g, [y]: v.verbe });
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`; break;
     }
+    // 2B. Le nom désigne celui qui fait l'acte d'un verbe (TÉMOIN : celui qui TÉMOIGNE). Si son aspect n'a rien donné, on retrouve ce verbe,
+    // et s'il est une façon du verbe de l'adjectif (TÉMOIGNER : FAIRE), il prend sa place.
+    const va = !r.specification && !en.bloc && en.nomDe && en.nomDe.toUpperCase(), eva = va && entree(dico, va);
+    const sa = eva && (eva.cellules || []).includes(cel) && S.find(s => s.objet && s.sujet === e.cellule && s.verbe !== va && faconDe(va, s.verbe, dico) === true);
+    if (sa) {
+      r.specification = { de: sa.verbe, en: va, segment: 'agent' };
+      const ec = s => s.verbe === sa.verbe ? ecrire({ ...s, verbe: va, objet: null, prep: null }, g) : ecrire(s, { ...g, [sa.objet]: va });
+      r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
+    }
   } else if (e.acte) {
     // Par nom déverbal : le verbe du nom prend la place de H Y et de Y, dans les deux segments ; le nom lui-même n'y entre pas
     r.acte = acte;
@@ -282,7 +294,11 @@ function calculer(motNom, motAdj, dico) {
     // Un participant que l'adjectif ne demande pas (À Z) n'est pas repris.
     o = { ...o, reste: '' };
     const suite = enA ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
-    const ec = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
+    // Celui qui le fait est X dans l'adjectif, mais Z dans le nom (IMPÉRATIF : Z FAIRE Y) : c'est le même être, l'adjectif prend la lettre du nom
+    const f0 = S.find(s => s.verbe === H && s.objet === e.cellule), autre = f0 && f0.sujet !== o.sujet && /^[XZ]$/.test(f0.sujet) && /^[XZ]$/.test(o.sujet);
+    const swap = t => (t ? t.replace(/\b[XZ]\b/g, m => (m === 'X' ? 'Z' : 'X')) : t);
+    const ec = s0 => ec1(autre ? { ...s0, sujet: swap(s0.sujet), objet: swap(s0.objet), reste: swap(s0.reste) } : s0);
+    const ec1 = s => s.verbe === H && s.objet === e.cellule ? ecrire({ ...o, neg: s.neg, modal: s.modal }, n)
       : s.objet === e.cellule && s.prep === 'DE' && generique ? `${ecrire({ ...s, objet: null, prep: null })} (${ecrire(suite, n)})`
       : ecrire(o.perf && s.sujet === o.sujet && (s.objet === e.cellule ? !s.modal : generique && s.modal) ? { ...s, perf: true } : s, g);     // même agent, même objet : même temps ; et ce qu'il a dû faire pour cela (DIFFICILE)
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;

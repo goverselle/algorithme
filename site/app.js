@@ -150,7 +150,8 @@
   const ETAPES = [
     ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le [nom est de type X](#etape=nomsX), le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
-    ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le [nom est tiré d’un verbe](#etape=nomsBloc) (*refus* ← *refuser*). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple *rendre* → *donner*), alors ce type d’enclenchement fonctionne.', '2'],
+    ['verbe', 'Enclenchement par nom déverbal du type BLOC', 'Le [nom est tiré d’un verbe](#etape=nomsBloc) (*refus* ← *refuser*). Dans ce cas, on cherche le verbe dont il est dérivé.\nSi ce verbe s’enclenche dans l’aspect de l’adjectif, c’est-à-dire s’il est plus spécifique que le verbe de l’adjectif (par exemple *rendre* → *donner*), alors ce type d’enclenchement fonctionne.', '2A'],
+    ['agent', 'Le nom de celui qui fait l’acte', 'Certains noms désignent celui qui fait l’acte d’un verbe : le *témoin* est celui qui *témoigne*. Le nom remplit le X de l’adjectif, comme en 1A, puis on retrouve son verbe.\nSi ce verbe est une façon du verbe de l’adjectif, il prend sa place : *témoigner* est une façon de *faire*, donc *faire* devient *témoigner* (*témoin courageux*).', '2B'],
     ['Yvoir', 'Enclenchement par Y : le quasi-bloc Y ÊTRE (X VOIR Y)', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn regarde d’abord si le [nom est une chose qu’on peut voir](#etape=nomsVoir). Il hérite alors du quasi-bloc `Y ÊTRE (X VOIR Y)` : le livre existe, donc on le voit.\nSi l’adjectif contient `X VOIR Y`, le nom remplit Y. *beau* : `X VOIR Y DC X AIMER Y` (*livre beau*).\nSi l’adjectif dit de Y un deuxième verbe que des noms du dictionnaire contiennent, il faut le trouver aussi. *tentant* : `X VOIR Y DC X VOULOIR AVOIR Y`. On voit le gâteau et on peut l’avoir (*gâteau tentant*) ; on voit la mer, mais on ne peut pas l’avoir : *mer tentant* échoue. *aimer* n’est dans aucun nom : c’est *beau* qui l’apporte.', '3A'],
     ['Yavoir', 'Enclenchement par Y : le quasi-bloc X AVOIR Y (X POUVOIR FAIRE W)', 'On regarde aussi, même si 3A réussit, si le [nom est une chose qu’on peut avoir](#etape=nomsAvoir) : un livre peut être beau, parce qu’on le voit, et utile, parce qu’on l’a. Les deux étapes peuvent réussir ensemble : *gâteau tentant*, on le voit, donc on veut l’avoir. Il hérite alors du quasi-bloc `X AVOIR Y (X POUVOIR FAIRE W)`, et il précise *faire* : on a un livre, donc on peut le lire ; on a un gâteau, donc on peut le manger.\nL’adjectif contient `X AVOIR Y` : *nécessaire* (*livre nécessaire*).\nL’adjectif dit qu’on se sert de Y. Le nom dit comment : *utile*, `X SE SERVIR DE Y` devient `X LIRE Y`. Si le nom dit aussi ce qu’on obtient, on le précise : `X LIRE Y DC X APPRENDRE W`, donc *avoir* devient *apprendre* (*livre utile*).\nLe verbe du nom mène au verbe de l’adjectif : *délicieux*, qui mange goûte (*gâteau délicieux*).\nLe verbe du nom est dans l’adjectif : *appétissant*, `X VOIR Y DC X VOULOIR MANGER Y` (*gâteau appétissant*, dans 3A et 3B).', '3B'],
     ['Y', 'Enclenchement par Y : les autres verbes', 'Si 3A et 3B échouent, on cherche dans le nom un autre verbe de l’adjectif : un livre est écrit, et *écrire* est une façon de *faire*.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (*objet curieux*).', '3C'],
@@ -160,7 +161,7 @@
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
   const raisonEchec = C => (C.statut === 'à compléter' ? 'completer' : C.statut !== 'réussi' ? (echecVerbe(C) ? 'verbe' : 'place') : !C.lien ? 'lien' : null);
   const parQuasiBloc = h => (h.de === 'AVOIR' ? 'Yavoir' : 'Yvoir');
-  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? 'Xspec' : 'X') : C.herite ? parQuasiBloc(C.herite) : 'Y');
+  const etapeDe = C => (raisonEchec(C) ? 'echoue' : C.acte ? 'verbe' : C.duVerbe ? 'xverbe' : /^[XZ]/.test(C.par) ? (C.specification ? (C.specification.segment === 'agent' ? 'agent' : 'Xspec') : 'X') : C.herite ? parQuasiBloc(C.herite) : 'Y');
   // Un syntagme peut être dans deux étapes : 3A (VOIR) et 3B (AVOIR) ne s'excluent pas
   const etapesDe = C => (C.aussi && !raisonEchec(C) ? [etapeDe(C), parQuasiBloc(C.aussi)] : [etapeDe(C)]);
 
@@ -214,7 +215,7 @@
     if (echecVerbe(C)) return `<p class="algo-msg">${esc(Maj(echecVerbe(C).raison))}.</p>`;
     if (C.statut === 'à compléter') return `<p class="algo-msg">Il manque : ${esc((C.manque || []).join(' ; '))}.</p>`;
     if (C.statut !== 'réussi' || !C.lien) return C.essais ? `<p class="algo-msg">${esc(Maj(C.essais[C.essais.length - 1].raison))}.</p>` : '';
-    const p = phraseDe(s), parX = /^X/.test(etapeDe(C)), M = s.nom.toUpperCase();
+    const p = phraseDe(s), parX = /^(X|agent)/.test(etapeDe(C)), M = s.nom.toUpperCase();
     // Étape 1 : l'aspect garde sa lettre, et on dit à côté quel nom la remplace : « X AVOIR PEUR DE Y PT X FAIRE Y   X = homme »
     const aspect = parX ? formule(C.precis.split(M).join(C.par), [], [], [C.par]) : formule(C.precis, [], [{ mot: M, L: C.par }]);
     const remplace = parX ? `<span class="algo-remplace">${esc(C.par)} = ${esc(s.nom)}</span>` : '';
@@ -366,6 +367,8 @@
     const sp = C.specification;
     if (sp && sp.segment === 'nom') {
       out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${esc(Maj(C.essais[C.essais.length - 1].raison))}.</li>`, true));
+    } else if (sp && sp.segment === 'agent') {
+      out.push(pli(`${esc(sp.de)} → ${esc(sp.en)}, le verbe du nom`, `<li>${lienMot(nm)} est le nom de celui qui fait l’acte de ${lienMot(sp.en, sp.en.toLowerCase())}, une façon de ${minuscule(sp.de)}.</li>`, true));
     } else if (sp) {
       const m = eN.aspect.match(/^(.*?) (DC|PT) (.*)$/);
       const seg = (t, on) => `<span class="${on ? 'algo-seg' : ''}">${formule(t, [], [], [], sp.en)}</span>`;

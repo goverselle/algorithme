@@ -43,11 +43,11 @@ const apos = s => s.replace(/’/g, "'");
     ['choix', 'libre', { attendu: "Quelqu'un veut choisir, donc il peut choisir.", lien: true }],
     ['partage', 'égal', { attendu: "Quelqu'un a partagé quelque chose avec quelqu'un d'autre, donc il est le même que lui.", lien: true }],
     ['porte', 'parallèle', { attendu: "La porte suit quelque chose, pourtant elle ne le rejoint pas.", lien: false }],
-    ['témoin', 'courageux', { attendu: "Le témoin a peur de le dire, pourtant il le dit.", par: 'X' }],
-    ['témoin', 'irresponsable', { attendu: "Le témoin doit le dire, pourtant il ne le dit pas.", par: 'X' }],
+    ['témoin', 'courageux', { attendu: "Le témoin a peur de témoigner, pourtant il témoigne.", par: 'X' }],
+    ['témoin', 'irresponsable', { attendu: "Le témoin doit témoigner, pourtant il ne témoigne pas.", par: 'X' }],
     ['témoignage', 'courageux', { attendu: "Quelqu'un avait peur de témoigner, pourtant il a témoigné.", lien: true }],
     ['soldat', 'volontaire', { attendu: "Le soldat n'est pas obligé de combattre, pourtant il combat.", par: 'X' }],
-    ['témoin', 'volontaire', { attendu: "Le témoin n'est pas obligé de le dire, pourtant il le dit.", par: 'X' }],
+    ['témoin', 'volontaire', { attendu: "Le témoin n'est pas obligé de témoigner, pourtant il témoigne.", par: 'X' }],
     ['soldat', 'fiable', { attendu: "Le soldat doit combattre, donc quelqu'un se fie à lui.", par: 'X' }],
     ['soldat', 'curieux', { attendu: "Le soldat ne sait pas quelque chose, pourtant il veut le savoir.", par: 'X' }],
     ['livre', 'curieux', { attendu: "Quelqu'un ne sait pas quelque chose sur le livre, pourtant il veut le savoir.", par: 'Y' }],
@@ -68,10 +68,11 @@ const apos = s => s.replace(/’/g, "'");
     ['bouton', 'inutile', { attendu: "Quelqu'un appuie sur le bouton, pourtant il n'a rien.", par: 'Y', lien: true }],
     ['gâteau', 'délicieux', { attendu: "Quelqu'un goûte le gâteau, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'délicieux', { lien: false }],                     // on ne le mange pas
-    ['mot', 'difficile', { attendu: "Quelqu'un veut dire le mot, donc il doit faire un effort.", par: 'Y', lien: true }],
+    ['mot', 'difficile', { statut: "pas d'enclenchement" }],                        // DIRE n'est pas une façon de FAIRE : FAIRE ne le reprend pas
+    ['impératif', 'courageux', { attendu: "Quelqu'un avait peur de faire l'impératif, pourtant il l'a fait.", par: 'Y', lien: true }],   // Z FAIRE Y : le X de l'adjectif devient Z
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
-    ['gâteau', 'difficile', { statut: 'à compléter' }],
-    ['mot', 'courageux', { aspect: 'X AVOIR PEUR (X DIRE MOT) PT X DIRE MOT', herite: undefined }],   // étape 3C : DIRE est une façon de FAIRE Y
+    ['gâteau', 'difficile', { statut: "pas d'enclenchement" }],
+    ['mot', 'courageux', { statut: "pas d'enclenchement" }],
     ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
     ['mer', '(voir et avoir)', { lien: false, deux: '' }],
     ['chose', 'tentant', { attendu: "Quelqu'un voit la chose, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
@@ -91,7 +92,7 @@ const apos = s => s.replace(/’/g, "'");
     ['homme', 'généreux', { attendu: "Quelqu'un a besoin de quelque chose, donc l'homme le lui donne.", aspect: 'Z AVOIR BESOIN DE Y DC HOMME DONNER Y À Z' }],
     ['homme', 'vacant', { lien: false }],
     ['vent', 'courageux', { statut: "pas d'enclenchement" }],
-    ['cahier', 'courageux', { statut: 'à compléter' }],        // AVOIR : le dictionnaire ne dit pas si c'est une façon de FAIRE Y
+    ['cahier', 'courageux', { statut: "pas d'enclenchement" }],        // AVOIR est un primitif : pas une façon de FAIRE
   ];
   for (const [nom, adj, info] of [...depart.syntagmes, ...AUTRES]) {
     const r = calculer(nom, adj, dico);
