@@ -6,7 +6,7 @@
 //   quasiBlocs : liste de quasi-blocs
 // Seuls mots connus du programme : les modaux, NEG et PERF.
 // estUn d'un verbe : « FAIRE » (une façon de FAIRE) ou « FAIRE Y » (une façon de FAIRE Y : son objet est ce qu'on fait).
-const MODAUX = /^(DEVOIR|POUVOIR|VOULOIR) (?=\S)/;
+const MODAUX = /^(DEVOIR|POUVOIR|VOULOIR|AVOIR BESOIN DE(?= [A-ZÀ-Ý]{2})) (?=\S)/;      // AVOIR BESOIN DE FAIRE W, mais pas AVOIR BESOIN DE Y
 const LETTRE = "[XYZW]['’]*";
 
 function lireSegment(t) {

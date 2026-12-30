@@ -38,7 +38,7 @@ function segment(t, M, dico, manque) {
   else { manque.push(`sujet de « ${t} »`); return null; }
   nier();
   if (/^\(ENCORE\) /.test(t)) { s.encore = true; t = t.slice(9); }
-  if ((m = t.match(/^(DEVOIR|POUVOIR|VOULOIR) (?=\S)/)) && motEn(t.slice(m[0].length), dico) && t.slice(m[0].length) !== M) { s.modal = m[1]; t = t.slice(m[0].length); }
+  if ((m = t.match(/^(DEVOIR|POUVOIR|VOULOIR|AVOIR BESOIN DE) (?=\S)/)) && motEn(t.slice(m[0].length), dico) && t.slice(m[0].length) !== M) { s.modal = m[1]; t = t.slice(m[0].length); }
   if (GRAMMAIRE.ATTRIBUTS[t]) t = 'ÊTRE ' + t;                          // Y ENTIER
   const v = motEn(t, dico);
   if (!v) { manque.push(`formes de ${t.split(' (')[0]}`); return null; }
