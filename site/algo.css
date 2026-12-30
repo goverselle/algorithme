@@ -178,3 +178,9 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-titre-groupe h2 { font-size: 0.95rem; font-weight: 700; margin: 0; }
 .algo-titre-groupe .algo-explication { margin: 0.3rem 0 0; }
 .algo-sous-etape { margin-left: 1rem; }
+
+/* Les quasi-blocs d'un mot, dans le calcul */
+.algo-qb p { margin: 0.3rem 0 0; }
+.algo-qb ul { list-style: none; margin: 0.2rem 0 0; padding: 0; }
+.algo-qb li { margin: 0.35rem 0; }
+.algo-qb li > .algo-msg { display: block; }

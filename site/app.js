@@ -328,17 +328,26 @@
   const champ = (v, f) => (v == null || (Array.isArray(v) && !v.length) ? AC : f(v));
   const motOuTexte = m => (/^[A-ZÀ-Ý' ]+$/.test(m) ? lienMot(m) : esc(m));
 
+  // Tous les quasi-blocs d'un mot : les siens, puis ceux qu'il hérite (ÊTRE : Y ÊTRE (X VOIR Y) ; AVOIR : X AVOIR Y (X POUVOIR FAIRE W), précisé ou non)
+  function quasiBlocsHTML(e) {
+    const net = q => q.replace(/\*/g, ''), de = v => `hérité de ${lienMot(v)}`, l = e.quasiBlocs.map(q => [formule(net(q)), '']);
+    const p = e.heriteDe && DICO[e.heriteDe], q = p && p.quasiBlocs.find(x => /^\*([YW])\* .*\*\1\*\)$/.test(x));
+    if (q) l.push([formule(net(q), [], [], ['Y']), de(e.heriteDe)]);
+    for (const h of e.heritePrecise) l.push([formule(net(h.propre || h.general), [], [], ['Y']), de(h.de) + (h.propre ? `, précise ${formule(net(h.general))}` : '')]);
+    return `<div class="algo-qb"><p class="algo-msg">quasi-blocs : ${l.length ? '' : 'aucun'}</p>${l.length ? `<ul>${l.map(([f, o]) => `<li>${f}${o ? ` <span class="algo-msg">${o}</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+
   function etapesHTML(s) {
     const C = s.calcul, nm = s.nom, adj = s.adjectif, eN0 = DICO[nm.toUpperCase()], eN = eN0 && eN0.commeNom ? { ...eN0, ...eN0.commeNom } : eN0, eA = DICO[adj.toUpperCase()], out = [];
     // 1. Les deux aspects, lus dans le dictionnaire
     const colNom = `<div class="algo-col">${lienMot(nm)} <span class="cat-badge">nom</span><br>`
       + (!eN ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eN.aspect, a => formule(a, [], [], eN.cellules || []))
-          + `<p class="algo-msg">${eN.bloc ? `cellule : BLOC · nom de : ${champ(eN.nomDe, v => lienMot(v, v.toLowerCase()))}` : eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>`) + '</div>';
+          + `<p class="algo-msg">${eN.bloc ? `cellule : BLOC · nom de : ${champ(eN.nomDe, v => lienMot(v, v.toLowerCase()))}` : eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>` + quasiBlocsHTML(eN)) + '</div>';
     const colAdj = `<div class="algo-col">${lienMot(adj)} <span class="cat-badge">adjectif</span><br>`
       + (!eA ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eA.aspect, a => formule(a, eA.cellules || []))
-          + `<p class="algo-msg">ordre des cellules : ${champ(eA.cellules, c => esc(c.join(' puis ')))}</p>`) + '</div>';
+          + `<p class="algo-msg">ordre des cellules : ${champ(eA.cellules, c => esc(c.join(' puis ')))}</p>` + quasiBlocsHTML(eA)) + '</div>';
     out.push(section(1, 'Les deux aspects'));
     out.push(`<div class="aspect-group"><div class="aspect algo-etape-corps"><div class="algo-cote">${colNom}${colAdj}</div></div></div>`);
 
