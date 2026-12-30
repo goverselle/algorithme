@@ -143,6 +143,10 @@
   // ------------------------------------------------------------ écran 1
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
+  // Un titre commun au-dessus de plusieurs étapes : 3A, 3B et 3C posent la même question
+  const TITRES_COMMUNS = {
+    3: ['Enclenchement par Y : le nom peut-il remplacer Y ?', 'L’adjectif parle d’une chose, Y. On cherche dans le nom le verbe que l’adjectif dit de Y : on la voit (3A), on l’a (3B), ou un autre verbe (3C). Si on ne le trouve pas, le nom ne peut pas remplacer Y.'],
+  };
   const ETAPES = [
     ['X', 'Enclenchement par X', 'Il faut un adjectif d’un certain type et un nom d’un certain type.\nSi l’[adjectif est de type X](#etape=adjectifsX) et si le [nom est de type X](#etape=nomsX), le nom remplit le X de l’adjectif.', '1A'],
     ['Xspec', 'Spécification', 'Si 1A réussit, le nom peut aussi enrichir l’aspect de l’adjectif.\nEn règle générale, un terme très général, comme *faire*, cherche à se spécifier par le contexte. Ici, le contexte est l’aspect du nom : un soldat doit combattre, donc *faire* devient *combattre*.', '1B'],
@@ -299,10 +303,12 @@
           : adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('')) + '</div>';
       if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     } else {
+      let groupe = null;
       html = ETAPES.map(([k, t, note, n]) => {
         const tousK = deEtape(k), ids = filtre(tousK); if (!ids.length) return '';
+        const g = n[0], commun = TITRES_COMMUNS[g], tete = commun && g !== groupe ? `<div class="algo-titre-groupe"><h2>${g}. ${esc(commun[0])}</h2><p class="algo-explication">${noteHtml(commun[1])}</p></div>` : ''; groupe = g;
         const ex = q ? ids : k === 'echoue' ? ids.slice(0, EXEMPLES) : exemples(ids);
-        return `<details class="algo-groupe algo-etape-pli" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${noteHtml(note)}</p><ul>${ex.map(ligne).join('')}</ul>`
+        return tete + `<details class="algo-groupe algo-etape-pli${commun ? ' algo-sous-etape' : ''}" data-etape="${k}"${q || ouvertes.has(k) ? ' open' : ''}><summary>${titre(n, t)}</summary><p class="algo-explication">${noteHtml(note)}</p><ul>${ex.map(ligne).join('')}</ul>`
           + (ids.length > ex.length ? `<p class="algo-suite"><a href="#etape=${k}">Voir la liste complète (${ids.length} syntagmes) →</a></p>` : '') + '</details>';
       }).join('') || '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     }

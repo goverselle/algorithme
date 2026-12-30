@@ -172,3 +172,9 @@ section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
 .algo-pli > summary::-webkit-details-marker { display: none; }
 .algo-pli > summary::before { content: '▸ '; }
 .algo-pli[open] > summary::before { content: '▾ '; }
+
+/* Titre commun à plusieurs étapes (3A, 3B, 3C) */
+.algo-titre-groupe { margin: 1.4rem 0 0.6rem; }
+.algo-titre-groupe h2 { font-size: 0.95rem; font-weight: 700; margin: 0; }
+.algo-titre-groupe .algo-explication { margin: 0.3rem 0 0; }
+.algo-sous-etape { margin-left: 1rem; }
