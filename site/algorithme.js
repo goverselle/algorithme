@@ -107,7 +107,6 @@ function parHeritage(en, D, c, dico, seulement) {
     const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
     const propre = P && /^[YW]/.test(P.B.objet || '') && P.B.objet === P.A.objet ? P.B : null;      // ACHETER W ne parle pas de l'argent lui-même
     for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && (!seulement || s === seulement))) {
-      if (!G.A.objet && G.B.objet && f.verbe === G.B.verbe && f.prep === G.B.prep) return { f, comment: 'atteindre', de: h.de };   // PRIX : X FAIRE UN EFFORT (X ATTEINDRE Y) ; BAS dit X ATTEINDRE c
       if (f.verbe === G.A.verbe && f.prep === G.A.prep) return { f, comment: 'avoir', de: h.de };
       if (propre && f.verbe === propre.verbe && f.prep === propre.prep) return { f, comment: 'propre', propre, de: h.de };
       for (let v = f.verbe, vus = new Set(); v && !vus.has(v);) {
@@ -122,6 +121,16 @@ function parHeritage(en, D, c, dico, seulement) {
   }
   return null;
 }
+// Ce par quoi il faut passer pour avoir. Le nom dit : X VOULOIR AVOIR Y DC X DEVOIR V c (PRIX : pour avoir Y, il faut payer W) → c est une étape vers AVOIR.
+// Un verbe qui dit « aller vers c, donc avoir » (ATTEINDRE : X AVANCER VERS Y DC X AVOIR Y) peut alors prendre c. Aucun mot n'est nommé : tout se lit dans les aspects.
+function etape(N, c) {
+  const { A, B } = N || {};
+  return !!(c && A && N.c === 'DC' && !A.neg && !B.neg && A.modal === 'VOULOIR' && A.verbe === 'AVOIR' && B.modal === 'DEVOIR' && B.sujet === A.sujet && B.objet === c && A.objet !== c);
+}
+function versAvoir(verbe, dico) {
+  const e = entree(dico, verbe), a = e && !e.nom && lireAspect(e.aspect || '');
+  return !!(a && a.c === 'DC' && !a.A.neg && !a.B.neg && /(^| )VERS$/.test(cleVerbe(a.A)) && a.B.verbe === 'AVOIR' && !a.B.modal && a.B.objet === a.A.objet);
+}
 // Les verbes que des noms du dictionnaire disent de ce qu'ils nomment : hérités (VOIR, AVOIR), précisés (MANGER, LIRE) ou dans leur aspect (ÉCRIRE).
 // Rien n'est écrit à la main : un nouveau nom dans le dictionnaire suffit pour ajouter un verbe.
 const cleVerbe = s => s.verbe + (s.prep ? ' ' + s.prep : ''), VERBES = new WeakMap();
@@ -134,8 +143,9 @@ function verbesDesNoms(dico) {
     if (V) v.add(V);
     for (const h of e.heritePrecise || []) for (const q of [h.general, h.propre]) {
       const b = q && lireQuasiBloc(q); if (!b) continue;
-      if (b.A.objet) v.add(cleVerbe(b.A)); if (b.B.objet && (!b.A.objet || b.B.objet === b.A.objet)) v.add(cleVerbe(b.B));
+      v.add(cleVerbe(b.A)); if (b.B.objet && b.B.objet === b.A.objet) v.add(cleVerbe(b.B));
     }
+    if (etape(N, c)) for (const m of Object.keys(dico)) if (versAvoir(m, dico)) v.add(m);
     if (c && N) for (const s of [N.A, N.B]) if (/^[XZ]/.test(s.sujet) && s.objet === c && !s.neg) v.add(cleVerbe(s));
   }
   VERBES.set(dico, v); return v;
@@ -144,7 +154,7 @@ function verbesDesNoms(dico) {
 // Les autres verbes (AIMER, COMPRENDRE) sont ce que l'adjectif apporte au nom. → le premier terme qui manque, ou null
 function termeManquant(en, N, cel, D, c, dico) {
   const V = verbeHerite(en, dico), connus = verbesDesNoms(dico);
-  return [D.A, D.B].find(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && connus.has(cleVerbe(s)) && !(entree(dico, s.verbe) || {}).objetLibre
+  return [D.A, D.B].find(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && connus.has(cleVerbe(s)) && !(etape(N, cel) && versAvoir(s.verbe, dico)) && !(entree(dico, s.verbe) || {}).objetLibre
     && !(s.verbe === V && !s.prep) && !parHeritage(en, D, c, dico, s) && !origine(N, cel, s.verbe, s.prep, dico, new Set())) || null;
 }
 const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
@@ -209,7 +219,7 @@ function calculer(motNom, motAdj, dico) {
         const h = { de: p.de, verbe: p.f.verbe, comment: p.comment }, dja = herite ? `${raison} ; et ` : '';
         if (herite) aussi = h; else herite = h;
         lien = true; H = p.f.verbe;
-        raison = dja + (p.comment === 'atteindre' ? `${motNom} est une chose qu'on peut ${H}, et X ${H} ${c} est dans ${motAdj}` : p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+        raison = dja + (p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
           : p.comment === 'propre' ? `${motNom} est une chose qu'on a, dont on peut ${ecrire({ ...p.propre, modal: null }).replace(/^\S+ /, '')}, et X ${ecrire({ ...p.f, modal: null }).replace(/^\S+ /, '')} est dans ${motAdj}`
           : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
           : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`);
@@ -222,6 +232,7 @@ function calculer(motNom, motAdj, dico) {
         if (objet && cel) {                                           // h, ou une façon de h, a-t-il l'objet que nomme le nom ?
           const s = origine(N, cel, h, f.prep, dico, gen ? inconnus : new Set());
           if (s) { lien = true; H = h; o = s; generique = gen; raison = `${h} ${motNom} : ${ecrire(s)}`; break; }
+          if (!f.neg && !f.prep && etape(N, cel) && versAvoir(h, dico)) { lien = true; H = h; raison = `${motNom} est ce par quoi il faut passer pour avoir (${ecrire(N.A)} DC ${ecrire(N.B)}), et ${h}, c'est aller vers quelque chose, donc avoir`; break; }
         }
         if (!objet && cel) {                                          // le nom dit-il la même chose de ce qu'il nomme ?
           const s = [N.A, N.B].find(x => x.sujet === cel && !x.neg && x.verbe === h);
