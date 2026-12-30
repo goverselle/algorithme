@@ -142,6 +142,39 @@
     return !!(n && n.aspects && a && (n.aspects.adjectif !== a.adjectif || n.aspects.nom !== a.nom));
   }
 
+  // Validé à la main par Lily : elle valide un enchaînement précis. S'il change ensuite (dictionnaire ou algorithme), il est à revalider
+  const aEnchainement = C => !!C && C.statut === 'réussi' && !!C.lien;
+  function validation(s) {
+    const n = D.store.notes[cle(s)]; if (!n || n.avis !== 'juste') return null;
+    return { quand: n.quand, change: !aEnchainement(s.calcul) || n.enchainement !== s.calcul.precis, avant: n.enchainement };
+  }
+  function etoile(s) {
+    const v = validation(s); if (!v) return '';
+    return v.change ? '<span class="algo-etoile algo-etoile--change" title="Validé, mais l’enchaînement a changé depuis">☆ à revalider</span>' : '<span class="algo-etoile" title="Enchaînement validé à la main">★<span class="algo-lu"> validé à la main</span></span>';
+  }
+  function validerHTML(s) {
+    if (!aEnchainement(s.calcul)) return '';
+    const v = validation(s), ok = v && !v.change;
+    return `<div class="algo-valider"><button id="valider" type="button" class="btn-pill${ok ? ' algo-valider--oui' : ''}" aria-pressed="${!!ok}">${ok ? '★ Validé' : '☆ Valider cet enchaînement'}</button>`
+      + `<span id="valider-msg" class="algo-msg">${ok ? `Validé à la main, ${esc(v.quand)}. Cliquer pour annuler.` : v ? `L’enchaînement a changé depuis ta validation. Avant : ${formule(v.avant || '')}` : ''}</span></div>`;
+  }
+  async function valider() {
+    const s = tous[courant], v = validation(s), ok = v && !v.change;
+    $('valider').disabled = true;
+    try {
+      D.store.notes[cle(s)] = await api('/api/note', { cle: cle(s), avis: ok ? '' : 'juste', enchainement: ok ? '' : s.calcul.precis, aspects: aspectsDe(s) });
+      if (tous[courant] === s) montrerValidation(s);
+    } catch (err) {
+      $('valider').disabled = false;
+      $('valider-msg').innerHTML = err.code === 401 || err.code === 403 ? 'Pas enregistré : il faut d’abord <a href="/login">se connecter</a> avec le compte professeur, puis revenir ici.' : `Pas enregistré : ${esc(err.message)}`;
+    }
+  }
+  function montrerValidation(s) {
+    $('titre').innerHTML = esc(libelle(s)) + etoile(s);
+    $('validation').innerHTML = validerHTML(s);
+    if ($('valider')) $('valider').onclick = valider;
+  }
+
   // ------------------------------------------------------------ écran 1
   // Les étapes de l'algorithme, dans l'ordre : une explication, quelques exemples, et la liste complète sur sa propre page
   const EXEMPLES = 5;
@@ -230,8 +263,9 @@
     const s = tous[i], C = s.calcul || {}, note = D.store.notes[cle(s)];
     let b = C.statut !== 'réussi' ? '' : (C.lien ? '' : '<span class="algo-badge">lien non trouvé</span>')
       + (C.lien && C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '');
-    if (note && note.avis) b += `<span class="algo-badge algo-badge--${note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir'}">${esc(note.avis)}</span>`;
-    if (aspectChange(s)) b += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
+    if (note && note.avis && note.avis !== 'juste') b += `<span class="algo-badge algo-badge--${note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir'}">${esc(note.avis)}</span>`;
+    b += etoile(s);
+    if (note && note.avis && note.avis !== 'juste' && aspectChange(s)) b += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
     return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${etapesDe(C).includes('echoue') ? chiffre(s) : ''}${b}${resultatListe(s)}</li>`;
   }
 
@@ -429,9 +463,9 @@
     const r = tous[courant];
     r.calcul = calc(r);                     // le calcul est refait en entier à chaque ouverture
     $('liste').hidden = true; $('detail').hidden = false;
-    $('titre').textContent = libelle(r);
     $('alerte-aspect').hidden = true;
-    $('etapes').innerHTML = etapesHTML(r);
+    $('etapes').innerHTML = etapesHTML(r) + '<div id="validation"></div>';
+    montrerValidation(r);
     requestAnimationFrame(traits);
     const td = $('tout-deplier');
     if (td) td.onclick = () => { const all = [...document.querySelectorAll('.algo-tentative')]; const ouvrir = all.some(d => !d.open); all.forEach(d => { d.open = ouvrir; }); td.textContent = ouvrir ? 'Tout replier' : 'Tout déplier'; requestAnimationFrame(traits); };
@@ -494,7 +528,7 @@
     const ouvert = !!$('aller').value.trim();
     $('aller-choix').hidden = !ouvert; $('aller').setAttribute('aria-expanded', ouvert);
     if (choix.length) $('aller').setAttribute('aria-activedescendant', 'choix-' + actif); else $('aller').removeAttribute('aria-activedescendant');
-    $('aller-choix').innerHTML = choix.map((i, n) => `<li id="choix-${n}" role="option" data-i="${i}" aria-selected="${n === actif}"><span>${esc(libelle(tous[i]))}</span>${etatHTML(tous[i].calcul || {})}</li>`).join('')
+    $('aller-choix').innerHTML = choix.map((i, n) => `<li id="choix-${n}" role="option" data-i="${i}" aria-selected="${n === actif}"><span>${esc(libelle(tous[i]))}</span><span class="algo-etats">${etoile(tous[i])}${etatHTML(tous[i].calcul || {})}</span></li>`).join('')
       || '<li class="algo-msg">Aucun syntagme trouvé. Les deux mots doivent être dans le dictionnaire.</li>';
   }
   function fermerChoix() { choix = []; $('aller-choix').hidden = true; $('aller').setAttribute('aria-expanded', false); }
@@ -547,13 +581,7 @@
       await chargerSite(); recalculer();
       const i = liste.findIndex(s => s.nom === nom && s.adjectif === adjectif);
       $('ajout-msg').textContent = i >= 0 && liste[i].calcul.statut === 'à compléter' ? 'Ajouté, à compléter.' : 'Ajouté.';
-    } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut le mot de passe (en bas de la page).' : err.message; }
-  });
-
-  $('connexion').addEventListener('submit', async e => {
-    e.preventDefault();
-    try { await api('/api/connexion', { mot_de_passe: $('mdp').value }); $('mdp').value = ''; D.connectee = true; $('connexion').hidden = true; }
-    catch (err) { $('cx-msg').textContent = err.message; }
+    } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut se connecter (lien en bas de la page).' : err.message; }
   });
 
   // ------------------------------------------------------------ démarrage

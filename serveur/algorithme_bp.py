@@ -10,8 +10,8 @@ une petite API :
 - ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
 
-L'écriture est protégée par le mot de passe ALGO_PASSWORD (variable
-d'environnement). Sans lui, le site est en lecture seule.
+L'écriture est réservée au compte professeur du site (même session, page /login)
+ou au mot de passe ALGO_PASSWORD (variable d'environnement), s'il est réglé.
 """
 
 import hmac
@@ -95,8 +95,8 @@ def dictionnaire():
 # ---------------------------------------------------------------- droits
 
 def _connectee():
-    # en local (ALGO_LOCAL=1), pas de mot de passe
-    return bool(session.get("algo_ok")) or os.environ.get("ALGO_LOCAL") == "1"
+    # le compte professeur du site (rôle teacher), le mot de passe ALGO_PASSWORD, ou le site en local (ALGO_LOCAL=1)
+    return session.get("role") == "teacher" or bool(session.get("algo_ok")) or os.environ.get("ALGO_LOCAL") == "1"
 
 
 def _exige():
@@ -214,6 +214,7 @@ def note():
         asp = b.get("aspects") if isinstance(b.get("aspects"), dict) else None
         s["notes"][cle] = {"avis": b.get("avis"), "commentaire": str(b.get("commentaire", ""))[:2000],
                            "aspects": {k: str(asp.get(k, ""))[:400] for k in ("adjectif", "nom")} if asp else None,
+                           "enchainement": str(b.get("enchainement") or "")[:400],
                            "quand": time.strftime("%Y-%m-%d %H:%M")}
     return jsonify(_modifier(f)["notes"][cle])
 
