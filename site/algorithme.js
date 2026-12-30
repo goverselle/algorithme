@@ -107,6 +107,7 @@ function parHeritage(en, D, c, dico, seulement) {
     const G = lireQuasiBloc(h.general), P = h.propre && lireQuasiBloc(h.propre); if (!G) continue;
     const propre = P && /^[YW]/.test(P.B.objet || '') && P.B.objet === P.A.objet ? P.B : null;      // ACHETER W ne parle pas de l'argent lui-même
     for (const f of [D.A, D.B].filter(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && (!seulement || s === seulement))) {
+      if (!G.A.objet && G.B.objet && f.verbe === G.B.verbe && f.prep === G.B.prep) return { f, comment: 'atteindre', de: h.de };   // PRIX : X FAIRE UN EFFORT (X ATTEINDRE Y) ; BAS dit X ATTEINDRE c
       if (f.verbe === G.A.verbe && f.prep === G.A.prep) return { f, comment: 'avoir', de: h.de };
       if (propre && f.verbe === propre.verbe && f.prep === propre.prep) return { f, comment: 'propre', propre, de: h.de };
       for (let v = f.verbe, vus = new Set(); v && !vus.has(v);) {
@@ -133,7 +134,7 @@ function verbesDesNoms(dico) {
     if (V) v.add(V);
     for (const h of e.heritePrecise || []) for (const q of [h.general, h.propre]) {
       const b = q && lireQuasiBloc(q); if (!b) continue;
-      v.add(cleVerbe(b.A)); if (b.B.objet && b.B.objet === b.A.objet) v.add(cleVerbe(b.B));
+      if (b.A.objet) v.add(cleVerbe(b.A)); if (b.B.objet && (!b.A.objet || b.B.objet === b.A.objet)) v.add(cleVerbe(b.B));
     }
     if (c && N) for (const s of [N.A, N.B]) if (/^[XZ]/.test(s.sujet) && s.objet === c && !s.neg) v.add(cleVerbe(s));
   }
@@ -208,7 +209,7 @@ function calculer(motNom, motAdj, dico) {
         const h = { de: p.de, verbe: p.f.verbe, comment: p.comment }, dja = herite ? `${raison} ; et ` : '';
         if (herite) aussi = h; else herite = h;
         lien = true; H = p.f.verbe;
-        raison = dja + (p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
+        raison = dja + (p.comment === 'atteindre' ? `${motNom} est une chose qu'on peut ${H}, et X ${H} ${c} est dans ${motAdj}` : p.comment === 'avoir' ? `${motNom} est une chose qu'on a, et X ${H} ${c} est dans ${motAdj}`
           : p.comment === 'propre' ? `${motNom} est une chose qu'on a, dont on peut ${ecrire({ ...p.propre, modal: null }).replace(/^\S+ /, '')}, et X ${ecrire({ ...p.f, modal: null }).replace(/^\S+ /, '')} est dans ${motAdj}`
           : p.comment === 'suite' ? `${motNom} : on peut le ${p.propre.verbe}, et ${p.propre.verbe} mène à ${H}`
           : p.propre ? `${H} ${motNom}, c'est ${p.propre.verbe}` : `${motNom} est une chose qu'on a, dont on peut ${H}`);

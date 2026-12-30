@@ -73,6 +73,9 @@ const apos = s => s.replace(/’/g, "'");
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
     ['gâteau', 'difficile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, donc il a dû faire un effort.", par: 'Y', lien: true }],   // GÂTEAU hérite de PLAT
     ['gâteau', 'facile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, pourtant il n'a pas été obligé de faire un effort.", par: 'Y', lien: true }],
+    ['prix', 'bas', { attendu: "Quelqu'un ne fait pas d'effort, pourtant il atteint le prix.", par: 'Y', lien: true }],
+    ['prix', 'haut', { attendu: "Quelqu'un fait un effort, donc il atteint le prix.", par: 'Y', lien: true }],
+    ['livre', 'bas', { lien: false }],
     ['livre', 'nouveau', { attendu: "Il y avait déjà un livre, pourtant il y a un autre livre.", par: 'Y', lien: true }],
     ['circonstance', 'nouveau', { attendu: "Il y avait déjà une circonstance, pourtant il y a une autre circonstance.", par: 'Y', lien: true }],
     ['décision', 'nouveau', { attendu: "Il y avait déjà une décision, pourtant il y a une autre décision.", par: 'Y', lien: true }],   // être : présupposé par tous les noms
