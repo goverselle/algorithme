@@ -157,7 +157,7 @@
     ['Yvoir', 'Enclenchement par Y : le quasi-bloc Y ÊTRE (X VOIR Y)', 'Si l’[adjectif est de type Y](#etape=adjectifsY), le nom peut remplir Y, la chose dont parle l’adjectif.\nOn regarde d’abord si le [nom est une chose qu’on peut voir](#etape=nomsVoir). Il hérite alors du quasi-bloc `Y ÊTRE (X VOIR Y)` : le livre existe, donc on le voit.\nSi l’adjectif contient `X VOIR Y`, le nom remplit Y. *beau* : `X VOIR Y DC X AIMER Y` (*livre beau*).\nSi l’adjectif dit de Y un deuxième verbe que des noms du dictionnaire contiennent, il faut le trouver aussi. *tentant* : `X VOIR Y DC X VOULOIR AVOIR Y`. On voit le gâteau et on peut l’avoir (*gâteau tentant*) ; on voit la mer, mais on ne peut pas l’avoir : *mer tentant* échoue. *aimer* n’est dans aucun nom : c’est *beau* qui l’apporte.\nL’adjectif peut aussi dire seulement que Y existe : c’est le premier terme du même quasi-bloc. *nouveau* : `PERF (Y\' ÊTRE) PT Y\'\' ÊTRE`, où Y\' et Y\'\' sont deux exemplaires du même type (*livre nouveau*).', '3A'],
     ['Yavoir', 'Enclenchement par Y : le quasi-bloc X AVOIR Y (X POUVOIR FAIRE W)', 'On regarde aussi, même si 3A réussit, si le [nom est une chose qu’on peut avoir](#etape=nomsAvoir) : un livre peut être beau, parce qu’on le voit, et utile, parce qu’on l’a. Les deux étapes peuvent réussir ensemble : *gâteau tentant*, on le voit, donc on veut l’avoir. Il hérite alors du quasi-bloc `X AVOIR Y (X POUVOIR FAIRE W)`, et il précise *faire* : on a un livre, donc on peut le lire ; on a un gâteau, donc on peut le manger.\nL’adjectif contient `X AVOIR Y` : *nécessaire* (*livre nécessaire*).\nL’adjectif dit qu’on se sert de Y. Le nom dit comment : *utile*, `X SE SERVIR DE Y` devient `X LIRE Y`. Si le nom dit aussi ce qu’on obtient, on le précise : `X LIRE Y DC X APPRENDRE W`, donc *avoir* devient *apprendre* (*livre utile*).\nLe verbe du nom mène au verbe de l’adjectif : *délicieux*, qui mange goûte (*gâteau délicieux*).\nLe verbe du nom est dans l’adjectif : *appétissant*, `X VOIR Y DC X VOULOIR MANGER Y` (*gâteau appétissant*, dans 3A et 3B).', '3B'],
     ['Y', 'Enclenchement par Y : les autres verbes', 'Si 3A et 3B échouent, on cherche dans le nom un autre verbe de l’adjectif : un livre est écrit, et *écrire* est une façon de *faire*.\nCertains verbes acceptent n’importe quel Y : on peut vouloir *savoir* quelque chose sur tout. Le nom remplit alors Y sans condition (*objet curieux*).', '3C'],
-    ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.', '4'],
+    ['echoue', 'Calcul de sens échoué', 'L’algorithme n’a pas pu trouver le sens du syntagme. La raison est écrite sous chacun : le nom ne peut pas prendre la place, on ne retrouve pas dans le nom le verbe de l’adjectif, ou il manque une information dans le dictionnaire.\nIls sont rangés du plus probable au moins probable, selon leur fréquence dans les livres français.\nLe chiffre dit combien de fois on rencontre le syntagme **par milliard de mots** (Google Books, 1980-2019). Il compte le singulier et le pluriel, et aussi l’adjectif placé avant le nom, quand il peut l’être.', '4'],
     ['xverbe', 'À discuter : l’adjectif parle de celui qui fait l’acte', 'Le nom est tiré d’un verbe, mais l’adjectif ne parle que d’un être, X. Dans *décision prudente*, celui qui prend la décision est prudent : le X de l’adjectif est le X du verbe.', '5']];
   const echecVerbe = C => (C.statut === "pas d'enclenchement" && (C.essais || []).find(e => e.acte)) || null;
   // Pourquoi le sens n'est pas trouvé ; null s'il l'est
@@ -192,7 +192,9 @@
     const v = new Map(ids.map(i => { const s = tous[i], f = frequence(s); return [i, [f === undefined ? -1 : f, motSeul(s.nom) * motSeul(s.adjectif)]]; }));
     return ids.sort((a, b) => v.get(b)[0] - v.get(a)[0] || v.get(b)[1] - v.get(a)[1]);
   }
-  const FREQUENCES = [['Courants', f => f >= 10], ['Rares', f => f > 0 && f < 10], ['Presque jamais rencontrés', f => f === 0], ['Pas encore mesurés', f => f === undefined]];
+  const FREQUENCES = [['Courants', f => f >= 10, '10 fois ou plus par milliard de mots.'], ['Rares', f => f > 0 && f < 10, 'Moins de 10 fois par milliard de mots.'],
+    ['Presque jamais rencontrés', f => f === 0, 'Trop rares pour être comptés : 0. Ils sont rangés selon la fréquence du nom et de l’adjectif pris séparément.'], ['Pas encore mesurés', f => f === undefined, '']];
+  const chiffre = s => { const f = frequence(s); return f ? `<span class="algo-freq">${f < 0.1 ? '&lt; 0,1' : f.toLocaleString('fr-FR', { maximumFractionDigits: f < 10 ? 1 : 0 })} par milliard</span>` : ''; };
   const deEtape = k => { const ids = tous.map((s, i) => i).filter(i => etapesDe(tous[i].calcul || {}).includes(k)); return k === 'echoue' ? parFrequence(ids) : ids; };
 
   // Les exemples : d'abord ceux de la liste de Lily, puis des adjectifs et des noms différents
@@ -230,7 +232,7 @@
       + (C.lien && C.specification ? `<span class="algo-badge algo-badge--spec">spécification ${esc(C.specification.de)} → ${esc(C.specification.en)}</span>` : '');
     if (note && note.avis) b += `<span class="algo-badge algo-badge--${note.avis === 'juste' ? 'juste' : note.avis === 'faux' ? 'faux' : 'revoir'}">${esc(note.avis)}</span>`;
     if (aspectChange(s)) b += '<span class="algo-badge algo-badge--acompleter">à revoir : l’aspect a changé</span>';
-    return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${b}${resultatListe(s)}</li>`;
+    return `<li><a href="#${encodeURIComponent(cle(s))}" data-i="${i}">${esc(libelle(s))}</a>${etapesDe(C).includes('echoue') ? chiffre(s) : ''}${b}${resultatListe(s)}</li>`;
   }
 
   let etape = null;                         // null : la page principale ; sinon la page d'une étape
@@ -311,7 +313,7 @@
       const [k, t, note, n] = ETAPES[seule], ids = filtre(deEtape(k)), adjs = [...new Set(ids.map(i => tous[i].adjectif))].sort((a, b) => a.localeCompare(b, 'fr'));
       html = `<div class="algo-groupe">${titre(n, t)}<p class="algo-explication">${noteHtml(note)}</p><p class="algo-msg">${ids.length} syntagme${ids.length > 1 ? 's' : ''}, calculés avec les mots du dictionnaire.</p>`
         + (k === 'echoue'
-          ? FREQUENCES.map(([nomF, dans]) => { const g = ids.filter(i => dans(frequence(tous[i]))); return g.length ? `<h3 class="algo-chemin">${nomF} (${g.length})</h3><ul>${g.map(ligne).join('')}</ul>` : ''; }).join('')
+          ? FREQUENCES.map(([nomF, dans, seuil]) => { const g = ids.filter(i => dans(frequence(tous[i]))); return g.length ? `<h3 class="algo-chemin">${nomF} (${g.length})</h3>${seuil ? `<p class="algo-msg">${seuil}</p>` : ''}<ul>${g.map(ligne).join('')}</ul>` : ''; }).join('')
           : adjs.map(a => `<h3 class="algo-chemin">${esc(Maj(a))}</h3><ul>${ids.filter(i => tous[i].adjectif === a).map(ligne).join('')}</ul>`).join('')) + '</div>';
       if (q && !ids.length) html += '<p class="algo-msg">Aucun syntagme ne correspond à la recherche.</p>';
     } else {
