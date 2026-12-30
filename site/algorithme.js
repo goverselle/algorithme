@@ -156,7 +156,7 @@ function calculer(motNom, motAdj, dico) {
   if (illisible) N = { A: {}, B: {} };
   if (!N) manque.push(`aspect de ${motNom}`); if (!D) manque.push(`aspect de ${motAdj}`);
   const cel = en && (en.cellules || [])[0];
-  // 3D. ÊTRE est présupposé par tous les noms : PERF (Y ÊTRE) (Y ÊTRE). Si l'adjectif ne dit de c que cela (NOUVEAU), n'importe quel nom remplit c.
+  // 3D. ÊTRE est présupposé par tous les noms, car dire Y présuppose que Y est : Y ÊTRE (X DIRE Y). Si l'adjectif ne dit de c que cela (NOUVEAU), n'importe quel nom remplit c.
   // Dès qu'il dit plus (ÊTRE BON, VOIR, AVOIR), c'est une sélection plus spécifique, qui doit être satisfaite (3A, 3B, 3C)
   const seulEtre = c => { const l = D ? [D.A, D.B].filter(s => s.sujet === c || s.objet === c) : []; return /^[YW]/.test(c) && l.length > 0 && l.every(s => s.sujet === c && !s.objet && (entree(dico, s.verbe) || {}).presuppose) ? l[0].verbe : null; };
   const toutNom = D && (ea.cellules || []).some(seulEtre);
