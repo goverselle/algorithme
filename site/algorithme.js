@@ -156,7 +156,11 @@ function calculer(motNom, motAdj, dico) {
   if (illisible) N = { A: {}, B: {} };
   if (!N) manque.push(`aspect de ${motNom}`); if (!D) manque.push(`aspect de ${motAdj}`);
   const cel = en && (en.cellules || [])[0];
-  if (N && !cel && !acte) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
+  // 3D. ÊTRE est présupposé par tous les noms : PERF (Y ÊTRE) (Y ÊTRE). Si l'adjectif ne dit de c que cela (NOUVEAU), n'importe quel nom remplit c.
+  // Dès qu'il dit plus (ÊTRE BON, VOIR, AVOIR), c'est une sélection plus spécifique, qui doit être satisfaite (3A, 3B, 3C)
+  const seulEtre = c => { const l = D ? [D.A, D.B].filter(s => s.sujet === c || s.objet === c) : []; return /^[YW]/.test(c) && l.length > 0 && l.every(s => s.sujet === c && !s.objet && (entree(dico, s.verbe) || {}).presuppose) ? l[0].verbe : null; };
+  const toutNom = D && (ea.cellules || []).some(seulEtre);
+  if (N && !cel && !acte && !toutNom) manque.push(en.bloc ? `le verbe dont ${motNom} est le nom` : `cellule de ${motNom}`); if (D && !(ea.cellules || []).length) manque.push(`ordre des cellules de ${motAdj}`);
   if (manque.length) return { statut: 'à compléter', manque };
   const M = motNom.toUpperCase(), S = [D.A, D.B], inconnus = new Set(), essais = [];
   let o = null, dit = null, herite = null, aussi = null, usage = null, H = null, generique = false, lien = true;
@@ -188,6 +192,8 @@ function calculer(motNom, motAdj, dico) {
   // 1. ENCLENCHEMENT
   for (const c of ea.cellules) {
     let ok, raison;
+    const pre = seulEtre(c);
+    if (pre) { lien = true; H = pre; essais.push({ cellule: c, ok: true, lien, presuppose: pre, raison: `${motAdj} dit seulement ${c} ${pre}, et tous les noms présupposent ${pre} : ${motNom} remplit ${c}` }); break; }
     if (acte && !/^[XZ]/.test(c) && parVerbe(c)) break;       // avant Y : le nom déverbal
     if (/^[XZ]/.test(c)) { ok = estEtre(N, cel); raison = ok ? `${motNom} est un ${cel}` : `${motNom} n'est pas un ${c}`; }
     else {
@@ -195,10 +201,6 @@ function calculer(motNom, motAdj, dico) {
       // 3A. Le quasi-bloc hérité Y ÊTRE (X VOIR Y) : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
       const V = cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
       if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
-      // ou l'adjectif dit seulement que c existe (NOUVEAU : Y ÊTRE) : c'est le premier terme de ce quasi-bloc
-      if (!vu && cel && en.heriteDe && S.some(s => s.sujet === c && s.verbe === en.heriteDe && !s.objet && !s.neg)) {
-        lien = true; H = en.heriteDe; herite = { de: H, verbe: H }; raison = `${motNom} hérite de ${c} ${H} (X ${V} ${c}), et ${c} ${H} est dans ${motAdj}`;
-      }
       // 3B. Le quasi-bloc hérité et précisé X AVOIR Y (X POUVOIR FAIRE W) : ce qu'on a, on peut en faire quelque chose
       //     3A et 3B ne s'excluent pas : on regarde 3B même si 3A a réussi, et le syntagme peut être dans les deux
       const p = cel ? parHeritage(en, D, c, dico) : null;
@@ -231,13 +233,6 @@ function calculer(motNom, motAdj, dico) {
       // Un verbe dont l'objet peut être n'importe quoi (SAVOIR) : le nom remplit c sans condition
       const deC = S.filter(s => s.objet === c || s.sujet === c), libre = !lien && !exige && deC.length && deC.every(s => s.objet === c && !s.prep && (entree(dico, s.verbe) || {}).objetLibre);
       if (libre) { lien = true; H = deC[0].verbe; raison = `l'objet de ${H} peut être n'importe quoi : ${motNom} remplit ${c}`; }
-      // ou un verbe auquel mène celui de l'adjectif, par un quasi-bloc. NOUVEAU dit Y ÊTRE ; Y ÊTRE (Y SE PASSER) ; CIRCONSTANCE dit Y SE PASSER
-      if (!lien && cel) for (const s of S) {
-        if (s.sujet !== c || s.objet || s.neg) continue;
-        const b = ((entree(dico, s.verbe) || {}).quasiBlocs || []).map(lireQuasiBloc).find(b => b && b.A.verbe === s.verbe && !b.A.neg && !b.B.neg && !b.A.modal && !b.B.modal
-          && !b.A.objet && !b.B.objet && b.A.sujet === b.B.sujet && [N.A, N.B].some(n => n.sujet === cel && n.verbe === b.B.verbe && !n.neg && !n.objet));
-        if (b) { lien = true; H = s.verbe; raison = `${motAdj} dit ${c} ${s.verbe}, ${s.verbe} mène à ${b.B.verbe}, et ${c} ${b.B.verbe} est dans ${motNom}`; break; }
-      }
       // Un terme ne suffit pas si l'autre manque : MER TENTANT, on voit la mer (3A), mais on ne peut pas l'avoir
       const manquant = lien && cel ? termeManquant(en, N, cel, D, c, dico) : null;
       if (manquant) { lien = false; herite = aussi = usage = o = dit = null; generique = false; H = manquant.verbe; }
@@ -266,6 +261,7 @@ function calculer(motNom, motAdj, dico) {
   if (!e.ok) return inconnus.size ? { statut: 'à compléter', essais, manque: [...inconnus].map(v => `${v} : est-ce une façon de ${H} Y ?`) } : { statut: "pas d'enclenchement", essais };
   const parX = /^[XZ]/.test(e.cellule), g = e.duVerbe ? {} : { [e.lettre || e.cellule]: M };
   const r = { statut: 'réussi', par: e.cellule, lien, essais, general: `${ecrire(D.A, g)} ${D.c} ${ecrire(D.B, g)}`, specification: null };
+  if (e.presuppose) r.presuppose = e.presuppose;
   if (aussi) r.aussi = aussi;
   if (herite) r.herite = herite;                                      // par le quasi-bloc dont le nom hérite : une étape à part
   r.precis = r.general;

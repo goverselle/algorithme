@@ -73,9 +73,9 @@ const apos = s => s.replace(/’/g, "'");
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
     ['gâteau', 'difficile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, donc il a dû faire un effort.", par: 'Y', lien: true }],   // GÂTEAU hérite de PLAT
     ['gâteau', 'facile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, pourtant il n'a pas été obligé de faire un effort.", par: 'Y', lien: true }],
-    ['livre', 'nouveau', { attendu: "Il y avait déjà un livre, pourtant il y a un autre livre.", par: 'Y', lien: true, deux: 'ÊTRE' }],
-    ['circonstance', 'nouveau', { attendu: "Il y avait déjà une circonstance, pourtant il y a une autre circonstance.", par: 'Y', lien: true }],   // être mène à se passer (quasi-bloc)
-    ['décision', 'nouveau', { lien: false }],
+    ['livre', 'nouveau', { attendu: "Il y avait déjà un livre, pourtant il y a un autre livre.", par: 'Y', lien: true }],
+    ['circonstance', 'nouveau', { attendu: "Il y avait déjà une circonstance, pourtant il y a une autre circonstance.", par: 'Y', lien: true }],
+    ['décision', 'nouveau', { attendu: "Il y avait déjà une décision, pourtant il y a une autre décision.", par: 'Y', lien: true }],   // être : présupposé par tous les noms
     ['pomme', 'facile', { statut: "pas d'enclenchement" }],
     ['mot', 'courageux', { statut: "pas d'enclenchement" }],
     ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],

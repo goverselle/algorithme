@@ -36,6 +36,7 @@ function construireDico(entrees) {
       heriteDe: (e.herite_quasibloc || {}).de || null,   // LIVRE hérite du quasi-bloc de ÊTRE : Y ÊTRE (X VOIR Y)
       // LIVRE hérite de X AVOIR Y (X POUVOIR FAIRE W), précisé : X AVOIR Y (X POUVOIR LIRE Y)
       heritePrecise: (e.herite_precise || []).map(h => ({ de: h.de, general: h.general, propre: h.quasibloc || null })),
+      presuppose: ((sig.externe || []).find(q => q.presuppose === 'tous les noms') || {}).quasibloc || null,   // ÊTRE : tous les noms héritent de PERF (Y ÊTRE) (Y ÊTRE)
       objetLibre: !!e.objet_libre,      // SAVOIR : son objet peut être n'importe quoi
       formes: e.formes || null,
       genre: e.genre || null,
