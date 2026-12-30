@@ -248,7 +248,7 @@ function calculer(motNom, motAdj, dico) {
     essais.push({ cellule: c, ok, lien, raison }); if (ok) break;
   }
   if (acte && !essais.some(x => x.ok) && ea.cellules.every(c => /^[XZ]/.test(c))) parVerbe();          // l'adjectif n'ouvre pas Y (GÉNÉREUX)
-  // EN DERNIER, À DISCUTER avec Lily. L'enclenchement par LE X DU VERBE : l'adjectif ne parle que d'un être (INTELLIGENT : X) et ne dit pas ce qu'il fait (ni FAIRE ni DONNER).
+  // 4. EN DERNIER. L'enclenchement par LE X DU VERBE : l'adjectif ne parle que d'un être (INTELLIGENT : X) et ne dit pas ce qu'il fait (ni FAIRE ni DONNER).
   // Le nom n'est pas un être, mais son verbe en désigne un : le X de RÉPONDRE est celui qui répond ; il prend la place du X de l'adjectif.
   const cx = ea.cellules.find(c => /^[XZ]/.test(c));
   if (acte && cx && !essais.some(x => x.ok || x.acte)) {
