@@ -266,12 +266,11 @@
     return `<div class="regles"><h2 class="headword">Notes</h2>${(window.NOTES || []).map(n => `<details class="regle-note"><summary>${noteHtml(n.titre)}</summary>`
       + n.texte.map(t => (t.exemple ? exemple(t.exemple) : `<p>${noteHtml(t)}</p>`)).join('') + '</details>').join('')}</div>`;
   }
-  // Les noms dont la cellule est X ; estEtre (algorithme.js) dit lesquels sont des êtres
+  // Les noms dont la cellule est X : des êtres
   function pageNomsX(q) {
     const noms = dico.filter(e => ((e.signification || {}).interne || []).some(x => x.categorie === 'nom')).map(e => ({ mot: e.headword, e: (DICO[e.headword] || {}).commeNom || DICO[e.headword] }))
       .filter(n => n.e && n.e.aspect && /^[XZ]/.test((n.e.cellules || [])[0] || '') && n.mot.toLowerCase().includes(q)).sort((a, b) => a.mot.localeCompare(b.mot, 'fr'));
-    const etre = n => { const N = lireAspect(n.e.aspect); return !!N && estEtre(N, n.e.cellules[0]); };
-    const groupes = [['Noms de type X', noms.filter(etre), ''], ['X, mais pas un être', noms.filter(n => !etre(n)), 'Leur aspect dit que X ne veut rien : ils ne peuvent pas remplir le X d’un adjectif.']].filter(g => g[1].length);
+    const groupes = [['Noms de type X', noms, '']].filter(g => g[1].length);
     return `<div class="algo-groupe"><div class="section-title">Noms de type X</div><p class="algo-explication">Ces noms désignent un être : leur X est rempli, et ils remplissent le X de l’adjectif.</p>`
       + groupes.map(([nomT, g, note]) => `<details class="algo-pli"${q ? ' open' : ''}><summary class="algo-chemin">${nomT} (${g.length})</summary>${note ? `<p class="algo-msg">${note}</p>` : ''}<ul>${g.map(n => `<li>${lienMot(n.mot, n.mot.toLowerCase())}<div class="algo-liste-aspect">${formule(n.e.aspect, [], [], n.e.cellules)}</div></li>`).join('')}</ul></details>`).join('')
       + (groupes.length ? '' : '<p class="algo-msg">Aucun nom ne correspond à la recherche.</p>') + '</div>';

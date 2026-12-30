@@ -157,7 +157,7 @@ function termeManquant(en, N, cel, D, c, dico) {
   return [D.A, D.B].find(s => /^[XZ]/.test(s.sujet) && s.objet === c && !s.neg && connus.has(cleVerbe(s)) && !(etape(N, cel) && versAvoir(s.verbe, dico)) && !(entree(dico, s.verbe) || {}).objetLibre
     && !(s.verbe === V && !s.prep) && !parHeritage(en, D, c, dico, s) && !origine(N, cel, s.verbe, s.prep, dico, new Set())) || null;
 }
-const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet === cel && s.neg && s.modal === 'VOULOIR');
+const estEtre = (N, cel) => /^[XZ]/.test(cel);      // X et Z sont des êtres, Y et W des choses (CHOSE : Y ÊTRE DC NEG Y FAIRE)
 
 function calculer(motNom, motAdj, dico) {
   const en0 = entree(dico, motNom), en = en0 && en0.commeNom ? { ...en0, ...en0.commeNom } : en0, ea = entree(dico, motAdj), manque = [];
