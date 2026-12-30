@@ -25,6 +25,7 @@ function construireDico(entrees) {
       autres: (sig.interne || []).filter(x => x.categorie === 'nom' && x !== n0 && x.aspect).map(x => x.aspect.replace(/\*/g, '')),   // ses autres aspects de nom (LIVRE : X LIRE Y DC X APPRENDRE W)
       nom: !!n,                         // le mot a une face de nom
       estUn: e.est_un || null,
+      parent: e.herite || null,         // GÂTEAU hérite de PLAT
       pasFaconDe: e.pas_facon_de || [], // vérifié : FAIRE ne reprend pas DIRE
       primitif: /^Primitif sémantique/.test(e.nb || ''),   // AVOIR, POUVOIR, VOULOIR : une façon de rien
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)

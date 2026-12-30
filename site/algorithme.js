@@ -273,7 +273,7 @@ function calculer(motNom, motAdj, dico) {
     const va = !r.specification && !en.bloc && en.nomDe && en.nomDe.toUpperCase(), eva = va && entree(dico, va);
     const sa = eva && (eva.cellules || []).includes(cel) && S.find(s => s.objet && s.sujet === e.cellule && s.verbe !== va && faconDe(va, s.verbe, dico) === true);
     if (sa) {
-      r.specification = { de: sa.verbe, en: va, segment: 'agent' };
+      r.specification = { de: sa.verbe, en: va, segment: 'agent' }; inconnus.clear();      // le verbe du nom répond : plus rien à vérifier
       const ec = s => s.verbe === sa.verbe ? ecrire({ ...s, verbe: va, objet: null, prep: null }, g) : ecrire(s, { ...g, [sa.objet]: va });
       r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
     }

@@ -346,7 +346,7 @@
     const colNom = `<div class="algo-col">${lienMot(nm)} <span class="cat-badge">nom</span><br>`
       + (!eN ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eN.aspect, a => formule(a, [], [], eN.cellules || []))
-          + `<p class="algo-msg">${eN.bloc ? `cellule : BLOC · nom de : ${champ(eN.nomDe, v => lienMot(v, v.toLowerCase()))}` : eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}</p>` + quasiBlocsHTML(eN)) + '</div>';
+          + `<p class="algo-msg">${eN.bloc ? `cellule : BLOC · nom de : ${champ(eN.nomDe, v => lienMot(v, v.toLowerCase()))}` : eN.nomDe ? `nom de : ${lienMot(eN.nomDe, eN.nomDe.toLowerCase())}` : `cellule : ${champ(eN.cellules, c => esc(c.join(', ')))}`} · ${eN.parent && !eN.estUn ? `hérite de : ${lienMot(eN.parent, eN.parent.toLowerCase())}` : `est un : ${champ(eN.estUn, x => lienMot(x, x.toLowerCase()))}`}</p>` + quasiBlocsHTML(eN)) + '</div>';
     const colAdj = `<div class="algo-col">${lienMot(adj)} <span class="cat-badge">adjectif</span><br>`
       + (!eA ? `${AC} <span class="algo-msg">(pas dans le dictionnaire)</span>`
         : champ(eA.aspect, a => formule(a, eA.cellules || []))
