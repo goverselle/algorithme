@@ -290,7 +290,12 @@ function calculer(motNom, motAdj, dico) {
     // Le verbe que le nom précise prend la place de celui de l'adjectif : SE SERVIR DE LIVRE → LIRE LIVRE
     const { f, propre } = usage;
     r.specification = { de: H, en: propre.verbe, segment: f === D.A ? 'A' : 'B' };
-    const ec = s => ecrire(s === f ? { ...s, verbe: propre.verbe, prep: propre.prep } : s, g);
+    // Si le nom dit aussi ce qu'on obtient ainsi (LIVRE : X LIRE Y DC X APPRENDRE W), son deuxième terme précise X AVOIR W : APPRENDRE W
+    const t = f === D.A ? D.B : D.A, ouvert = t.sujet === f.sujet && t.verbe === usage.de && t.objet && t.objet !== e.cellule && !t.prep && !t.modal;
+    const gain = ouvert && (en.autres || []).map(lireAspect).find(a => a && a.c === 'DC' && a.A.verbe === propre.verbe && a.A.prep === propre.prep && a.A.objet === propre.objet
+      && !a.A.neg && !a.B.neg && !a.B.modal && !a.B.prep && a.B.sujet === a.A.sujet && a.B.objet === t.objet);
+    if (gain) r.obtenu = { de: t.verbe, en: gain.B.verbe, aspect: `${ecrire(gain.A)} DC ${ecrire(gain.B)}` };
+    const ec = s => ecrire(s === f ? { ...s, verbe: propre.verbe, prep: propre.prep } : gain && s === t ? { ...s, verbe: gain.B.verbe } : s, g);
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   } else if (dit) {
     // Le verbe du nom prend la place de celui de l'adjectif, avec ses participants : DOULEUR SE VOIR → X SENTIR DOULEUR

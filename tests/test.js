@@ -63,7 +63,8 @@ const apos = s => s.replace(/’/g, "'");
     ['livre', 'stagnant', { lien: false }],
     ['douleur', 'beau', { lien: false }],                        // DOULEUR n'hérite pas du quasi-bloc
     ['livre', 'nécessaire', { attendu: "Quelqu'un a besoin de faire quelque chose, donc il doit avoir le livre.", par: 'Y', lien: true }],
-    ['livre', 'utile', { attendu: "Quelqu'un lit le livre, donc il a quelque chose.", par: 'Y', lien: true }],
+    ['livre', 'utile', { attendu: "Quelqu'un lit le livre, donc il apprend quelque chose.", par: 'Y', lien: true }],
+    ['livre', 'inutile', { attendu: "Quelqu'un lit le livre, pourtant il n'apprend rien.", par: 'Y', lien: true }],
     ['bouton', 'inutile', { attendu: "Quelqu'un appuie sur le bouton, pourtant il n'a rien.", par: 'Y', lien: true }],
     ['gâteau', 'délicieux', { attendu: "Quelqu'un goûte le gâteau, donc il l'aime.", par: 'Y', lien: true }],
     ['livre', 'délicieux', { lien: false }],                     // on ne le mange pas

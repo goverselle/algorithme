@@ -20,6 +20,7 @@ function construireDico(entrees) {
       cellules,
       bloc: estBloc(a),                 // le nom nomme toute la situation
       commeNom: n && n !== a ? { aspect: n.aspect.replace(/\*/g, ''), cellules: cellulesDe(n), bloc: estBloc(n) } : null,
+      autres: (sig.interne || []).filter(x => x.categorie === 'nom' && x !== n && x.aspect).map(x => x.aspect.replace(/\*/g, '')),   // ses autres aspects de nom (LIVRE : X LIRE Y DC X APPRENDRE W)
       nom: !!n,                         // le mot a une face de nom
       estUn: e.est_un || null,
       nomDe: e.nom_de || null,          // le verbe dont le nom est tiré (REFUS : REFUSER)
