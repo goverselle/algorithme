@@ -71,7 +71,9 @@ const apos = s => s.replace(/’/g, "'");
     ['mot', 'difficile', { statut: "pas d'enclenchement" }],                        // DIRE n'est pas une façon de FAIRE : FAIRE ne le reprend pas
     ['impératif', 'courageux', { attendu: "Quelqu'un avait peur de faire l'impératif, pourtant il l'a fait.", par: 'Y', lien: true }],   // Z FAIRE Y : le X de l'adjectif devient Z
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
-    ['gâteau', 'difficile', { statut: "pas d'enclenchement" }],
+    ['gâteau', 'difficile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, donc il a dû faire un effort.", par: 'Y', lien: true }],   // GÂTEAU hérite de PLAT
+    ['gâteau', 'facile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, pourtant il n'a pas été obligé de faire un effort.", par: 'Y', lien: true }],
+    ['pomme', 'facile', { statut: "pas d'enclenchement" }],
     ['mot', 'courageux', { statut: "pas d'enclenchement" }],
     ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
     ['mer', '(voir et avoir)', { lien: false, deux: '' }],

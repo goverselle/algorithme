@@ -293,7 +293,7 @@ function calculer(motNom, motAdj, dico) {
     // 3. RÉPARTITION : H prend l'origine de Y ; l'autre segment prend la suite (B du nom), ou l'acte lui-même si l'origine est déjà le B.
     // Un participant que l'adjectif ne demande pas (À Z) n'est pas repris.
     o = { ...o, reste: '' };
-    const suite = enA ? { ...N.B, modal: N.B.modal === 'DEVOIR' ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
+    const suite = enA ? { ...N.B, modal: ['DEVOIR', 'POUVOIR'].includes(N.B.modal) ? null : N.B.modal } : { ...o, perf: false, modal: null }, n = { [cel]: M };
     // Celui qui le fait est X dans l'adjectif, mais Z dans le nom (IMPÉRATIF : Z FAIRE Y) : c'est le même être, l'adjectif prend la lettre du nom
     const f0 = S.find(s => s.verbe === H && s.objet === e.cellule), autre = f0 && f0.sujet !== o.sujet && /^[XZ]$/.test(f0.sujet) && /^[XZ]$/.test(o.sujet);
     const swap = t => (t ? t.replace(/\b[XZ]\b/g, m => (m === 'X' ? 'Z' : 'X')) : t);
