@@ -29,11 +29,13 @@ function lireAspect(a) {
 }
 function ecrire(s, rempl = {}) {
   const r = x => rempl[x] || x;
-  let t = [r(s.sujet), s.modal, s.verbe, s.prep, s.objet && r(s.objet)].filter(Boolean).join(' ') + (s.reste || '').replace(new RegExp(LETTRE + '(?= |$)', 'g'), r);
+  let t = [r(s.sujet) + (s.exemplaire || ''), s.modal, s.verbe, s.prep, s.objet && r(s.objet)].filter(Boolean).join(' ') + (s.reste || '').replace(new RegExp(LETTRE + '(?= |$)', 'g'), r);
   if (s.perf) t = `PERF (${t})`;
   return (s.neg ? 'NEG ' : '') + t;
 }
 
+// NOUVEAU : PERF (Y' ÊTRE) PT Y'' ÊTRE. Y' et Y'' sont deux exemplaires d'un même type : le nom remplit les deux, et chacun garde sa marque
+const exemplaires = D => { if (D) for (const s of [D.A, D.B]) { const m = s.sujet.match(/^([XYZW])(['’]+)$/); if (m) { s.sujet = m[1]; s.exemplaire = m[2]; } } return D; };
 const entree = (dico, mot) => dico[mot.toUpperCase()] || null;
 
 // « FAIRE Y » → { verbe: 'FAIRE', objet: true } ; « FAIRE » → { verbe: 'FAIRE', objet: false }
@@ -148,7 +150,7 @@ const estEtre = (N, cel) => /^[XZ]/.test(cel) && ![N.A, N.B].some(s => s.sujet =
 
 function calculer(motNom, motAdj, dico) {
   const en0 = entree(dico, motNom), en = en0 && en0.commeNom ? { ...en0, ...en0.commeNom } : en0, ea = entree(dico, motAdj), manque = [];
-  let N = en && lireAspect(en.aspect || ''); const D = ea && lireAspect(ea.aspect || '');
+  let N = en && lireAspect(en.aspect || ''); const D = ea && exemplaires(lireAspect(ea.aspect || ''));
   const acte = en && en.bloc && en.nomDe ? en.nomDe.toUpperCase() : null;      // un nom BLOC tiré d'un verbe : le tout renvoie à ce verbe
   const illisible = !N && !!acte && !!en.aspect;                                // aspect sans X ni Z (INTERDICTION : VOULOIR PT NEG AVOIR LE DROIT) : le verbe peut suffire
   if (illisible) N = { A: {}, B: {} };
@@ -193,6 +195,10 @@ function calculer(motNom, motAdj, dico) {
       // 3A. Le quasi-bloc hérité Y ÊTRE (X VOIR Y) : ce que le nom nomme existe, donc on le voit ; si l'adjectif contient X VOIR c, le nom remplit c
       const V = cel && verbeHerite(en, dico), vu = V && contient(D, V, c, dico);
       if (vu) { lien = true; H = V; herite = { de: en.heriteDe, verbe: V, niveau: vu.niveau }; raison = `${motNom} hérite de ${c} ÊTRE (X ${V} ${c}), et X ${V} ${c} est dans ${vu.mot ? `${vu.mot}, qui est dans ${motAdj}` : motAdj}`; }
+      // ou l'adjectif dit seulement que c existe (NOUVEAU : Y ÊTRE) : c'est le premier terme de ce quasi-bloc
+      if (!vu && cel && en.heriteDe && S.some(s => s.sujet === c && s.verbe === en.heriteDe && !s.objet && !s.neg)) {
+        lien = true; H = en.heriteDe; herite = { de: H, verbe: H }; raison = `${motNom} hérite de ${c} ${H} (X ${V} ${c}), et ${c} ${H} est dans ${motAdj}`;
+      }
       // 3B. Le quasi-bloc hérité et précisé X AVOIR Y (X POUVOIR FAIRE W) : ce qu'on a, on peut en faire quelque chose
       //     3A et 3B ne s'excluent pas : on regarde 3B même si 3A a réussi, et le syntagme peut être dans les deux
       const p = cel ? parHeritage(en, D, c, dico) : null;
@@ -316,7 +322,7 @@ function calculer(motNom, motAdj, dico) {
   } else if (dit) {
     // Le verbe du nom prend la place de celui de l'adjectif, avec ses participants : DOULEUR SE VOIR → X SENTIR DOULEUR
     r.specification = { de: H, en: dit.v.verbe, segment: dit.v === N.A ? 'A' : 'B' };
-    const ec = s => s === dit.f ? ecrire({ ...dit.v, neg: s.neg, modal: s.modal, perf: s.perf, reste: '' }, { [cel]: M }) : ecrire(s, g);
+    const ec = s => s === dit.f || (s.exemplaire && s.verbe === dit.f.verbe) ? ecrire({ ...dit.v, exemplaire: s.exemplaire, neg: s.neg, modal: s.modal, perf: s.perf, reste: '' }, { [cel]: M }) : ecrire(s, g);
     r.precis = `${ec(D.A)} ${D.c} ${ec(D.B)}`;
   }
   if (inconnus.size) r.aVerifier = [...inconnus];

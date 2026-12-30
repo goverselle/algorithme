@@ -77,6 +77,22 @@ function phrase(aspect, nom, L, dico, aspectAdj, accompli, qui) {
   const M = (nom || '').toUpperCase(), manque = [], vus = new Set();
   const t = couper(aspect || '');
   if (!t) return { ok: false, manque: ['aspect illisible'] };
+  // Deux exemplaires du même type (NOUVEAU) : « il y avait déjà un livre, pourtant il y a un autre livre »
+  const ex = [t.A, t.B].map(x => (M ? x.replace(M, 'Y') : x).match(/^(PERF )?\(?([^'’()]+?)['’]+ ([^()]+?)\)?$/));
+  if (ex[0] && ex[1]) {
+    const g = M && dico[M] ? dico[M].genre : 'm', n = (nom || '').toLowerCase().replace(/ \(nom\)$/, '');
+    if (!g) return { ok: false, manque: [`genre de ${M}`] };
+    const un = M ? (g === 'f' ? 'une ' : 'un ') : '', o = M ? 'p' : 'o';
+    const [a, b] = ex.map((m, i) => {
+      const gn = `⟦${o}:${L || m[2]}|${M ? un + (i ? 'autre ' : '') + n : i ? 'autre chose' : 'quelque chose'}⟧`, f = formesDe(m[3], dico);
+      if (m[3] === 'ÊTRE') return (m[1] ? 'il y avait ' : 'il y a ') + (i ? '' : 'déjà ') + gn;
+      if (!f) { manque.push(`formes de ${m[3]}`); return ''; }
+      return gn + ' ' + (m[1] ? f['passé composé'].replace(/^(s'est|est) (.*)$/, (x, v, p) => `${v} ${i ? '' : 'déjà '}${p}${M && g === 'f' ? 'e' : ''}`) : f['présent']).replace(/'/g, '’');
+    });
+    if (manque.length) return { ok: false, manque };
+    const texte = `${a}, ${t.c === 'DC' ? 'donc' : 'pourtant'} ${b}.`.replace(/^(⟦[^|]*\|)?(\S)/, (m0, p, c) => (p || '') + c.toUpperCase());
+    return { ok: true, texte, simple: texte.replace(/⟦[^|]*\|([^⟧]*)⟧/g, '$1') };
+  }
   const genre = M && dico[M] ? dico[M].genre : null, etre = c => /^[XZ]/.test(c);
   const gn = () => {
     if (!genre) { manque.push(`genre de ${M}`); return '?'; }

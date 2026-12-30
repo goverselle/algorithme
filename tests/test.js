@@ -73,6 +73,9 @@ const apos = s => s.replace(/’/g, "'");
     ['décision', 'facile', { attendu: "Quelqu'un veut décider, pourtant il n'est pas obligé de faire un effort.", lien: true }],
     ['gâteau', 'difficile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, donc il a dû faire un effort.", par: 'Y', lien: true }],   // GÂTEAU hérite de PLAT
     ['gâteau', 'facile', { attendu: "Quelqu'un a voulu cuisiner le gâteau, pourtant il n'a pas été obligé de faire un effort.", par: 'Y', lien: true }],
+    ['livre', 'nouveau', { attendu: "Il y avait déjà un livre, pourtant il y a un autre livre.", par: 'Y', lien: true, deux: 'ÊTRE' }],
+    ['circonstance', 'nouveau', { attendu: "Une circonstance s'est déjà passée, pourtant une autre circonstance se passe.", par: 'Y', lien: true }],   // SE PASSER est une façon d'ÊTRE
+    ['décision', 'nouveau', { lien: false }],
     ['pomme', 'facile', { statut: "pas d'enclenchement" }],
     ['mot', 'courageux', { statut: "pas d'enclenchement" }],
     ['gâteau', '(voir et avoir)', { attendu: "Quelqu'un voit le gâteau, donc il veut l'avoir.", lien: true, deux: 'ÊTRE+AVOIR' }],
