@@ -24,6 +24,12 @@
   const heure = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
   const lienMot = (mot, texte) => `<a class="algo-mot" href="${DICO_PAGE}#${encodeURIComponent(mot.toUpperCase())}" target="_blank" rel="noopener">${esc(texte || mot)}</a>`;
 
+  // Connexion propre à l'algorithme : on note la page ouverte pour y revenir après
+  document.addEventListener('click', async e => {
+    if (e.target.closest('a[href="connexion.html"]')) { try { sessionStorage.setItem('algo-retour', location.hash); } catch (x) { /* rien */ } }
+    if (e.target.id === 'se-deconnecter') { try { await api('/api/deconnexion', {}); location.reload(); } catch (x) { e.target.textContent = 'Déconnexion impossible, réessaie'; } }
+  });
+
   async function api(chemin, corps) {
     const r = await fetch(BASE + chemin, corps ? { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corps), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
@@ -129,7 +135,7 @@
     for (const s of Object.values(D.store.syntagmes || {})) ajouter(s.nom, s.adjectif);
     if (!liste.length) liste = avant;
     for (const s of liste) s.calcul = calc(s);
-    $('connexion').hidden = D.connectee;
+    $('connexion').hidden = D.connectee; $('deconnexion').hidden = !D.connectee;
   }
 
   // Les aspects lus par le calcul : l'avis enregistré les garde, pour voir s'ils ont changé
@@ -166,7 +172,7 @@
       if (tous[courant] === s) montrerValidation(s);
     } catch (err) {
       $('valider').disabled = false;
-      $('valider-msg').innerHTML = err.code === 401 || err.code === 403 ? 'Pas enregistré : il faut d’abord <a href="/login">se connecter</a> avec le compte professeur, puis revenir ici.' : `Pas enregistré : ${esc(err.message)}`;
+      $('valider-msg').innerHTML = err.code === 401 || err.code === 403 ? 'Pas enregistré : il faut d’abord <a href="connexion.html">se connecter</a>. Tu reviendras à cette page.' : `Pas enregistré : ${esc(err.message)}`;
     }
   }
   function montrerValidation(s) {
@@ -581,7 +587,7 @@
       await chargerSite(); recalculer();
       const i = liste.findIndex(s => s.nom === nom && s.adjectif === adjectif);
       $('ajout-msg').textContent = i >= 0 && liste[i].calcul.statut === 'à compléter' ? 'Ajouté, à compléter.' : 'Ajouté.';
-    } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut se connecter (lien en bas de la page).' : err.message; }
+    } catch (err) { $('ajout-msg').textContent = err.code === 401 || err.code === 403 ? 'Il faut d’abord se connecter (lien en bas de la page).' : err.message; }
   });
 
   // ------------------------------------------------------------ démarrage

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Connexion · Algorithme TBS</title>
+<link rel="stylesheet" href="https://goverselle.github.io/dictionnaryTBS/style.css">
+<link rel="stylesheet" href="https://goverselle.github.io/dictionnaryTBS/mobile.css">
+<link rel="stylesheet" href="algo.css">
+</head>
+<body>
+<div class="app app--algo">
+  <span class="corner corner--tr"></span>
+  <span class="corner corner--bl"></span>
+  <main class="content">
+    <nav class="algo-nav"><a id="retour" class="btn-pill btn-pill--dim" href="./">← Algorithme</a></nav>
+    <div class="headword" id="titre">Connexion</div>
+    <p class="algo-msg" id="aide">Le mot de passe de l’algorithme. Il n’ouvre rien d’autre sur le site.</p>
+    <form id="formulaire" class="algo-connexion">
+      <input type="text" name="username" value="algorithme" autocomplete="username" hidden>
+      <div class="sb-search"><input id="mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password" required></div>
+      <div class="sb-search" id="ligne2" hidden><input id="mdp2" type="password" placeholder="Encore une fois" aria-label="Mot de passe, encore une fois" autocomplete="new-password"></div>
+      <button id="envoyer" type="submit" class="btn-pill btn-pill--mint">Se connecter</button>
+    </form>
+    <p id="msg" class="algo-msg" role="alert"></p>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let retour = '';
+  try { retour = sessionStorage.getItem('algo-retour') || ''; } catch (e) { /* rien */ }
+  const page = './' + (retour.startsWith('#') ? retour : '');
+  $('retour').href = page;
+  // Le lien « choisir son mot de passe » porte son code après # : il n'est jamais envoyé avec l'adresse
+  const code = (location.hash.match(/^#choisir=(.+)$/) || [])[1];
+  if (code) {
+    $('titre').textContent = 'Choisir le mot de passe';
+    $('aide').textContent = 'Au moins 8 caractères. Il ne sert que pour l’algorithme, et ce lien ne marche qu’une fois.';
+    $('mdp').autocomplete = 'new-password';
+    $('mdp').minLength = 8;
+    $('ligne2').hidden = false;
+    $('mdp2').required = true;
+    $('envoyer').textContent = 'Enregistrer';
+  }
+  $('formulaire').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (code && $('mdp').value !== $('mdp2').value) { $('msg').textContent = 'Les deux mots de passe sont différents.'; return; }
+    $('msg').textContent = '';
+    $('envoyer').disabled = true;
+    try {
+      const r = await fetch(code ? 'api/mot-de-passe' : 'api/connexion', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mot_de_passe: $('mdp').value, code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { location.replace(page); return; }
+      $('msg').textContent = j.erreur || 'Le serveur ne répond pas, réessaie.';
+    } catch (err) { $('msg').textContent = 'Le serveur ne répond pas, réessaie.'; }
+    $('envoyer').disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

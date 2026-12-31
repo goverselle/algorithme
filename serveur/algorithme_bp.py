@@ -10,10 +10,12 @@ une petite API :
 - ses syntagmes ajoutés et ses avis sont dans un fichier hors du dépôt
   (ALGO_STORE, par défaut ../algorithme_store.json), jamais écrasé par une mise à jour.
 
-L'écriture est réservée au compte professeur du site (même session, page /login)
-ou au mot de passe ALGO_PASSWORD (variable d'environnement), s'il est réglé.
+L'écriture demande une connexion propre à l'algorithme (page connexion.html), sans
+lien avec les comptes du reste du site. Le mot de passe se choisit une fois, avec un
+lien à usage unique (voir CODE_CHOIX) ; seule son empreinte est gardée, dans ALGO_ACCES.
 """
 
+import hashlib
 import hmac
 import json
 import os
@@ -21,7 +23,9 @@ import threading
 import time
 import urllib.request
 
-from flask import Blueprint, jsonify, request, send_from_directory, session
+from flask import Blueprint, current_app, jsonify, request, send_from_directory
+from itsdangerous import BadData, URLSafeTimedSerializer
+from werkzeug.security import check_password_hash, generate_password_hash
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -36,6 +40,16 @@ DICO_API = os.environ.get(
     "https://api.github.com/repos/goverselle/dictionnaryTBS/contents/data/dictionnaire.json")
 STORE = os.environ.get("ALGO_STORE", os.path.join(os.path.dirname(RACINE), "algorithme_store.json"))
 CACHE = os.environ.get("ALGO_CACHE", os.path.join(os.path.dirname(RACINE), "algorithme_dico_cache.json"))
+
+# L'empreinte du mot de passe : à part, car les avis (STORE) sont exportables par tous.
+ACCES = os.environ.get("ALGO_ACCES", os.path.join(os.path.dirname(os.path.abspath(STORE)), "algorithme_acces.json"))
+# Empreinte (sha256) du code du lien « choisir son mot de passe ». Chaque code ne sert
+# qu'une fois ; mot de passe oublié : mettre ici l'empreinte d'un nouveau code.
+CODE_CHOIX = "1ff93ad96c41c420b18c92ec54145f1f5fd64508138f2e619488dbb42c4e61d2"
+COOKIE = "algo_acces"
+DUREE = 180 * 24 * 3600        # rester connectée six mois
+LONGUEUR = 8                   # longueur minimale du mot de passe
+ESSAIS, FENETRE = 10, 15 * 60  # dix erreurs en quinze minutes, puis on attend
 
 algorithme = Blueprint("algorithme", __name__, url_prefix="/algorithme")
 _verrou = threading.Lock()
@@ -94,33 +108,85 @@ def dictionnaire():
 
 # ---------------------------------------------------------------- droits
 
+_erreurs = []                  # heures des derniers mots de passe faux
+
+
+def _signature():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="algorithme-acces")
+
+
+def _marque(acces):
+    # change avec le mot de passe : les anciennes connexions tombent alors d'elles-mêmes
+    return hashlib.sha256(acces["mdp"].encode()).hexdigest()
+
+
 def _connectee():
-    # le compte professeur du site (rôle teacher), le mot de passe ALGO_PASSWORD, ou le site en local (ALGO_LOCAL=1)
-    return session.get("role") == "teacher" or bool(session.get("algo_ok")) or os.environ.get("ALGO_LOCAL") == "1"
+    if os.environ.get("ALGO_LOCAL") == "1":      # le site en local
+        return True
+    acces, jeton = _lire(ACCES, {}), request.cookies.get(COOKIE)
+    if not acces.get("mdp") or not jeton:
+        return False
+    try:
+        return hmac.compare_digest(str(_signature().loads(jeton, max_age=DUREE)), _marque(acces))
+    except BadData:
+        return False
 
 
 def _exige():
     if not _connectee():
-        return jsonify({"erreur": "Mot de passe requis."}), 401
+        return jsonify({"erreur": "Connexion requise."}), 401
     return None
+
+
+def _ouvrir(acces):
+    r = jsonify({"ok": True})
+    r.set_cookie(COOKIE, _signature().dumps(_marque(acces)), max_age=DUREE, path="/algorithme",
+                 httponly=True, samesite="Lax", secure=bool(os.environ.get("HTTPS_ONLY")))
+    return r
+
+
+def _corps():
+    b = request.get_json(silent=True)
+    return b if isinstance(b, dict) else {}
 
 
 @algorithme.post("/api/connexion")
 def connexion():
-    attendu = os.environ.get("ALGO_PASSWORD", "")
-    donne = (request.get_json(silent=True) or {}).get("mot_de_passe", "")
-    if not attendu:
-        return jsonify({"erreur": "Aucun mot de passe n'est réglé sur le serveur : site en lecture seule."}), 403
-    if hmac.compare_digest(attendu.encode(), str(donne).encode()):
-        session["algo_ok"] = True
-        return jsonify({"ok": True})
+    acces = _lire(ACCES, {})
+    if not acces.get("mdp"):
+        return jsonify({"erreur": "Le mot de passe n'est pas encore choisi : ouvre d'abord le lien pour le choisir."}), 403
+    _erreurs[:] = [h for h in _erreurs if h > time.time() - FENETRE]
+    if len(_erreurs) >= ESSAIS:
+        return jsonify({"erreur": "Trop d'essais. Attends un quart d'heure."}), 429
+    if check_password_hash(acces["mdp"], str(_corps().get("mot_de_passe", ""))[:200]):
+        return _ouvrir(acces)
+    _erreurs.append(time.time())
     return jsonify({"erreur": "Mot de passe incorrect."}), 401
+
+
+@algorithme.post("/api/mot-de-passe")
+def mot_de_passe():
+    """Choisir le mot de passe, avec le code du lien ; le code ne sert qu'une fois."""
+    b = _corps()
+    mdp = str(b.get("mot_de_passe", ""))
+    recu = hashlib.sha256(str(b.get("code", "")).encode()).hexdigest()
+    with _verrou:
+        if not hmac.compare_digest(recu, CODE_CHOIX) or _lire(ACCES, {}).get("code") == CODE_CHOIX:
+            return jsonify({"erreur": "Ce lien n'est pas valable, ou il a déjà servi."}), 403
+        if not LONGUEUR <= len(mdp) <= 200:
+            return jsonify({"erreur": f"Au moins {LONGUEUR} caractères."}), 400
+        acces = {"mdp": generate_password_hash(mdp, "pbkdf2:sha256"), "code": CODE_CHOIX,
+                 "quand": time.strftime("%Y-%m-%d %H:%M")}
+        _ecrire(ACCES, acces)
+        os.chmod(ACCES, 0o600)
+    return _ouvrir(acces)
 
 
 @algorithme.post("/api/deconnexion")
 def deconnexion():
-    session.pop("algo_ok", None)
-    return jsonify({"ok": True})
+    r = jsonify({"ok": True})
+    r.delete_cookie(COOKIE, path="/algorithme")
+    return r
 
 
 # ---------------------------------------------------------------- lecture

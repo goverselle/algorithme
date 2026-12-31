@@ -56,7 +56,7 @@
 
 .algo-connexion { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 2.5rem;
   padding-top: 1rem; border-top: 1px solid var(--fg-faint); font-size: 0.75rem; }
-section[hidden], form[hidden], .algo-alerte[hidden] { display: none; }
+section[hidden], form[hidden], .sb-search[hidden], .algo-alerte[hidden] { display: none; }
 
 @media (max-width: 768px) {
   .app--algo .content { padding: 1.2rem 16px 3rem; }
